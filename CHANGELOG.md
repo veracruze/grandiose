@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - "Accent Colour" colors the second color of the gradient now, if the "Two-colour gradient" setting is on. 
   - It also dims "Accent Colour" on dark mode and switches icon colors accordingly. Try to pick light theme colors, if you like to switch around light/dark themes.
 
+- Better handling of luminosity values when switching from light theme mode to dark theme, vice versa. Before it was a -100 Lum. flat; now it looks how high your luminosity is in a scale of
+  240 to 0 and decides how high should your dark theme Lum. should be in a scale of 0- 25.
+
 ### Fixed
 - Url dropdown bookmark star color follows dark/light themes. (White/Black with a tiny tint of accent color)
 
