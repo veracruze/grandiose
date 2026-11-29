@@ -333,43 +333,25 @@
   const systemAccentRGB = () => colorRGB("AccentColor");
   const hex = (rgb) => "#" + rgb.map((n) => n.toString(16).padStart(2, "0")).join("");
 
-  // Lowers a colour's HSL luminosity by `amount` on the 0–240 scale (matching the Windows colour picker's Lum field).
-  function lowerLuminosity(cssColor, amount = 100) {
+  // DARK MODE LUMINOSITY. The Gradient colour is REMAPPED, not reduced by a fixed amount: subtracting a fixed 100 crushed mid colours
+  // (Lum ~120) to black and barely dimmed light ones (Lum 200+). Now the input luminosity 0..240 is spread linearly over
+  // DARK_LUM_MIN..DARK_LUM_MAX (hue and saturation untouched), so every colour ends up in a usable dark range and keeps its order
+  // (lighter stays lighter). Scale = the Windows colour picker's Lum field (0-240).
+  // Examples with 30 / 80:  Lum 0 -> 30,  120 -> 55,  200 -> 72,  240 -> 80.
+  // Too bright in dark mode: lower DARK_LUM_MAX. Too dull / too close to black: raise DARK_LUM_MIN.
+  const DARK_LUM_MIN = 0;
+  const DARK_LUM_MAX = 25;
+  function remapLuminosityForDark(cssColor) {
     const rgb = parseCssColor(cssColor);
     if (!rgb) return cssColor;
-    let [r, g, b] = rgb.map((v) => v / 255);
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    let h = 0, s = 0, l = (max + min) / 2;
-    if (max !== min) {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      switch (max) {
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-        case g: h = (b - r) / d + 2; break;
-        case b: h = (r - g) / d + 4; break;
-      }
-      h /= 6;
-    }
-    l = Math.max(0, l - amount / 240);
-    let r1, g1, b1;
-    if (s === 0) {
-      r1 = g1 = b1 = l;
-    } else {
-      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-      const p = 2 * l - q;
-      const hue2rgb = (t) => {
-        if (t < 0) t += 1;
-        if (t > 1) t -= 1;
-        if (t < 1 / 6) return p + (q - p) * 6 * t;
-        if (t < 1 / 2) return q;
-        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-        return p;
-      };
-      r1 = hue2rgb(h + 1 / 3);
-      g1 = hue2rgb(h);
-      b1 = hue2rgb(h - 1 / 3);
-    }
-    return hex([r1, g1, b1].map((v) => Math.round(v * 255)));
+    const l = (Math.max(...rgb) + Math.min(...rgb)) / 2 / 255;                 // HSL lightness 0..1
+    const target = (DARK_LUM_MIN + l * (DARK_LUM_MAX - DARK_LUM_MIN)) / 240;   // where it should end up
+    if (l === 0) return hex([target, target, target].map((v) => Math.round(v * 255)));   // black: nothing to scale, use a plain grey
+    // Scale the three channels by one factor: HSL lightness scales by exactly that factor, and hue and the colour's character
+    // (a pale tint stays a pale tint, a vivid colour stays vivid) are kept. Re-computing the colour in HSL instead turned pale light
+    // colours into saturated ones. The factor is below 1 for any colour above its target, so nothing can clip.
+    const k = target / l;
+    return hex(rgb.map((v) => Math.min(255, Math.round(v * k))));
   }
 
   const CLIPBOARD = Ci.nsIClipboard.kGlobalClipboard;
@@ -694,13 +676,13 @@
   };
 
   // The gradient colour actually in use: the theme's surface, or the Gradient colour field's.
-  // When Colour source is "User Defined" (0) and Theme mode is "Dark" (1), lower luminosity by 100.
+  // When Colour source is "User Defined" (0) and Theme mode is "Dark" (1), its luminosity is remapped (see DARK_LUM_MIN / MAX).
   const effectiveGradColor = () => {
     const tc = themeColorsActive();
     if (tc) return tc.surface;
     const base = colorPref(PREFS.gradcolor);
     if (!base) return "";
-    return shouldDimForDarkMode() ? lowerLuminosity(base, 100) : base;
+    return shouldDimForDarkMode() ? remapLuminosityForDark(base) : base;
   };
 
   const backgroundImage = () => {
