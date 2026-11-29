@@ -240,7 +240,7 @@
   /* ---- Vertical rail: new-tab "+" button ---- */
   --uc-newtab-icon: 20px;   /* CHANGED from 16px - size of the "+" glyph */
   --uc-newtab-h: calc(var(--uc-icon-size) + var(--uc-rail-pad-block) * 2); /* height: same as a tab tile. Shrink to make the button slimmer */
-  --uc-newtab-nudge: .3px;   /* fine adjustment of the "+", positive = right */
+  --uc-newtab-nudge: .4px;   /* fine adjustment of the "+", positive = right */
 
   /* ---- Horizontal tabs: favicon position ---- */
   /* Inactive 50px tabs, left/right: the tab content is centred inside this much left padding,
@@ -365,8 +365,8 @@
   --uc-throbber-scale: 1.125;   /* dots are drawn this much bigger than the favicon (was 36px against 32px). 1 = same size as the favicon */
   --uc-throbber-x: 1px;         /* horizontal tab strip, fine nudge: positive = right */
   --uc-throbber-y: 0px;         /* horizontal tab strip, fine nudge: positive = down */
-  --uc-throbber-rail-x: 0px;    /* vertical rail, fine nudge: positive = right */
-  --uc-throbber-rail-y: 0px;    /* vertical rail, fine nudge: positive = down */
+  --uc-throbber-rail-x: 1.9px;    /* vertical rail, fine nudge: positive = right */
+  --uc-throbber-rail-y: 0.4px;    /* vertical rail, fine nudge: positive = down */
 }
 
 /* ==========================================================================
