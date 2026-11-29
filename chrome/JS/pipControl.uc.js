@@ -37,12 +37,17 @@
     return false;
   };
 
-  // http(s) frames of the tab, embeds first (the player is usually in a cross-origin iframe), top page last.
+  // http(s) and moz-extension frames of the tab (the top frame is always included, whatever its scheme),
+  // embeds first (the player is usually in a cross-origin iframe), top page last.
   const framesOf = (browser) => {
     const top = browser.browsingContext;
     return top
       .getAllBrowsingContextsInSubtree()
-      .filter((bc) => /^https?:/.test(bc.currentWindowGlobal?.documentURI?.spec || ""))
+      .filter((bc) => {
+        if (bc === top) return true;
+        const spec = bc.currentWindowGlobal?.documentURI?.spec || "";
+        return /^(https?|moz-extension):/.test(spec);
+      })
       .sort((a, b) => Number(b !== top) - Number(a !== top));
   };
 
