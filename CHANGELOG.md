@@ -10,8 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 - Better handling of luminosity values when switching from light theme mode to dark theme, vice versa. Before it was a -100 Lum. flat; now it looks how high your luminosity is in a scale of
   240 to 0 and decides how high should your dark theme Lum. should be in a scale of 0- 25.
-- An alternative way to grab embed videos to open in PiP, when the main one fails via Ctrl + Mouse hover on video's tab. 
 - A way to disable OS level window sizing and click events on PiP videos via "PiP mouse" setting inside "Customize Sidebar" panel for true unobstructed video viewing experience. 
+- Urlbar debug for scripts, one esc press to close the urlbar, better focus detection, more triggers to redraw selection.
+
+### Changed
+- How PiP (Picture in picture) is modified. It's now being handled on native OS handle level, which means you can have PiP videos open and interact with what stands under it after you set transparency. You have to set PiP mouse to "Off" and tap your right alt to enable/disable your PiP controls. All other functionality remains as is.
 
 ### Fixed
 - Url dropdown bookmark star color follows dark/light themes. (White/Black with a tiny tint of accent color)
