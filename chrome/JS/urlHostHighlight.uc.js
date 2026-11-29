@@ -101,21 +101,43 @@
   const markPristine = (pristine) => urlbar.toggleAttribute("uc-url-pristine", pristine);
   markPristine(true);
 
+  // True focus comes from the DOM, not only from Firefox's [focused] attribute, which can drop and come back around Esc.
+  const isFocused = () => document.activeElement === input || urlbar.hasAttribute("focused");
+
+  // Debug trace: about:config -> uc.urlbar.debug = true (read live, no restart needed). Output goes to the Browser Console.
+  const debugOn = () => Services.prefs.getBoolPref("uc.urlbar.debug", false);
+  const trace = (why) => {
+    if (!debugOn()) return;
+    console.log("[urlHostHighlight]", why, JSON.stringify({
+      focusedAttr: urlbar.hasAttribute("focused"),
+      active: document.activeElement === input,
+      pristine: urlbar.hasAttribute("uc-url-pristine"),
+      colored: urlbar.hasAttribute("uc-url-colored"),
+      sel: [input.selectionStart, input.selectionEnd],
+      selSpans: overlay.querySelectorAll(".uc-url-sel").length,
+      overlayDisplay: getComputedStyle(overlay).display,
+      text: input.value.slice(0, 40),
+    }));
+  };
+
   let raf = 0;
   function frame() {
     raf = 0;
-    if (!urlbar.hasAttribute("focused")) return;
+    if (!isFocused()) return; // the loop ends only when the input really lost focus
     // update() follows the input's scroll AND any change of its selection: the select-all that happens when the bar gets focus, and the
-    // one that follows Esc (Firefox puts the page's address back and selects it). Neither fires an event we can listen to, so while the
-    // bar is focused it is checked once per frame (update() returns at once when nothing changed).
+    // one that follows Esc (Firefox puts the page's address back and selects it). While the bar is focused it is checked once per frame
+    // (update() returns at once when nothing changed). startLoop() restarts it from focus, select, Esc and [focused] changes.
     update();
     raf = requestAnimationFrame(frame);
   }
+  const startLoop = () => {
+    if (!raf) raf = requestAnimationFrame(frame);
+  };
 
   // The selected part of the address, [start, end), or [0, 0] when nothing is selected or the bar is not focused. The overlay covers the
   // input's own text while the floating bar is focused, so the selection has to be drawn by the overlay too (.uc-url-sel in css/03).
   function selectionRange() {
-    if (!urlbar.hasAttribute("focused")) return [0, 0];
+    if (!isFocused()) return [0, 0];
     try {
       const s = input.selectionStart;
       const e = input.selectionEnd;
@@ -138,6 +160,7 @@
     if (!range || range.start < 0) {
       urlbar.removeAttribute("uc-url-colored");
       overlay.textContent = "";
+      trace("rebuilt (no host)");
       return;
     }
 
@@ -169,6 +192,7 @@
       overlay.appendChild(span((isHost ? "uc-url-host" : "uc-url-dim") + (isSelected ? " uc-url-sel" : ""), text.slice(from, to)));
     }
     urlbar.setAttribute("uc-url-colored", "true");
+    trace("rebuilt");
   }
 
   // All triggers go through one scheduler: several events in the same frame cost one update.
@@ -184,13 +208,44 @@
   input.addEventListener("input", () => markPristine(false));
   input.addEventListener("focus", () => {
     markPristine(true);
-    if (!raf) raf = requestAnimationFrame(frame);
+    startLoop();
+    trace("focus");
   });
   // Blur and Escape make Firefox put the page's address back into the field from code (no event), so check again.
   input.addEventListener("blur", () => {
     markPristine(true);
     schedule();
+    trace("blur");
   });
+  // select() and user selection fire "select": restart the loop in case it had ended, and redraw.
+  input.addEventListener("select", () => {
+    startLoop();
+    schedule();
+  });
+  // Esc: Firefox reverts the text and re-selects it, possibly a tick later. Redraw, and (debug only) snapshot right after and a bit later.
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    startLoop();
+    schedule();
+    if (debugOn()) {
+      trace("Esc keydown");
+      for (const ms of [0, 50, 200]) setTimeout(() => trace(`Esc +${ms}ms`), ms);
+    }
+    // Ctrl+L focuses the bar AND opens its dropdown, so Firefox needs two Esc presses: the first closes the dropdown, the second
+    // reverts the text and unfocuses. After Firefox has handled the key, hand focus to the page so ONE Esc closes the bar, in both
+    // horizontal and vertical tabs. Switch it off with the pref uc.urlbar.esc-closes = false.
+    if (!e.isComposing && Services.prefs.getBoolPref("uc.urlbar.esc-closes", true)) {
+      setTimeout(() => {
+        if (document.activeElement === input) gBrowser.selectedBrowser.focus();
+      }, 0);
+    }
+  });
+  // [focused] can come back without a new focus event on the input.
+  const focusObserver = new MutationObserver(() => {
+    startLoop();
+    schedule();
+  });
+  focusObserver.observe(urlbar, { attributes: true, attributeFilter: ["focused"] });
 
   // 1. Every programmatic change of the field's text. This is the one the previous version missed: setting `input.value` from code does not
   //    change the DOM (no attribute, no child node), so a MutationObserver never sees it. Wrapping the property on this one element does,
@@ -233,6 +288,7 @@
   window.addEventListener("unload", () => {
     try { gBrowser.removeTabsProgressListener(progressListener); } catch (e) {}
     try { gBrowser.tabContainer.removeEventListener("TabSelect", onTabSelect); } catch (e) {}
+    try { focusObserver.disconnect(); } catch (e) {}
     cancelAnimationFrame(pending);
     cancelAnimationFrame(raf);
   }, { once: true });
