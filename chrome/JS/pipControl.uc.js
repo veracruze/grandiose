@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           pipControl.uc.js
-// @description    Ctrl + Hover over a tab to open PiP. Ctrl + Hover over the PiP window to return the video to its originating tab without switching tabs.
+// @description    Ctrl + Hover over a tab to open PiP (also for videos in cross-origin iframes, paused videos, and unselected tabs, without switching tabs). Ctrl + Hover over the PiP window to return the video to its originating tab without switching tabs.
 // @include        main
 // ==/UserScript==
 
@@ -12,6 +12,13 @@
     "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs"
   );
 
+  const DEBUG = false; // true: log [uc-pip] lines to the Browser Console (Ctrl+Shift+J)
+  const log = (...a) => { if (DEBUG) console.log("[uc-pip]", ...a); };
+
+  const FRAME_SETTLE_MS = 250;  // wait after each message for the PiP window to appear
+  const TAB_SHOW_MS = 200;      // wait after activating a background tab so its page can lay out
+  const ALLOW_TAB_SWITCH_FALLBACK = false; // last resort: briefly select the tab (visible flicker)
+
   /* ==========================================================================
      PART 1 — Ctrl + Hover over a tab → open a floating PiP window
      ========================================================================== */
@@ -19,44 +26,133 @@
   let lastTriggeredTab = null;
   let triggerCooldownUntil = 0;   // blocks all triggers briefly after a successful one
   let returnCooldownUntil = 0;    // blocks re-opening right after returning from PiP
+  let triggering = false;         // an async frame walk is in flight
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const pipExistsForBrowser = (browser) => {
-    const e = Services.wm.getEnumerator("Toolkit:PictureInPicture");
-    while (e.hasMoreElements()) {
-      const w = e.getNext();
+    for (const w of Services.wm.getEnumerator("Toolkit:PictureInPicture")) {
       if (PictureInPicture.weakWinToBrowser.get(w) === browser) return true;
     }
     return false;
   };
 
+  // http(s) frames of the tab, embeds first (the player is usually in a cross-origin iframe), top page last.
+  const framesOf = (browser) => {
+    const top = browser.browsingContext;
+    return top
+      .getAllBrowsingContextsInSubtree()
+      .filter((bc) => /^https?:/.test(bc.currentWindowGlobal?.documentURI?.spec || ""))
+      .sort((a, b) => Number(b !== top) - Number(a !== top));
+  };
+
+  // Sends one message to every frame, stopping as soon as a PiP window exists. true = PiP opened.
+  async function sendToFrames(browser, message) {
+    for (const bc of framesOf(browser)) {
+      try {
+        bc.currentWindowGlobal
+          .getActor("PictureInPictureLauncher")
+          .sendAsyncMessage(message);
+        log(message, "sent to", bc.id, bc.currentWindowGlobal.documentURI.spec);
+      } catch (err) {
+        log("frame skipped:", bc.id, err);
+        continue;
+      }
+      await sleep(FRAME_SETTLE_MS);
+      if (!browser.isConnected) return false;       // tab closed meanwhile
+      if (pipExistsForBrowser(browser)) return true;
+    }
+    return false;
+  }
+
+  // Runs fn() while a background tab is marked active/rendering (document.visibilityState becomes
+  // "visible" in every frame) WITHOUT selecting it. State is restored afterwards unless the user
+  // selected the tab in the meantime.
+  async function withTabActive(tab, fn) {
+    if (tab.selected) return fn();
+
+    const browser = tab.linkedBrowser;
+    const bc = browser.browsingContext;
+    const wasActive = bc.isActive;
+    const hadLayers = browser.renderLayers;
+    try {
+      bc.isActive = true;
+      browser.renderLayers = true;
+      log("tab activated in background (isActive was", wasActive + ")");
+      await sleep(TAB_SHOW_MS);
+      return await fn();
+    } finally {
+      if (browser.isConnected && !tab.selected) {
+        try {
+          browser.renderLayers = hadLayers;
+          browser.browsingContext.isActive = wasActive;
+          log("background activation restored");
+        } catch (err) {
+          log("restore failed:", err);
+        }
+      }
+    }
+  }
+
+  // Pass 1: AutoToggle (playing videos; works in background tabs as-is).
+  // Pass 2: KeyToggle (also paused videos) with the tab silently marked active.
+  // Pass 3: optional visible tab switch, only if ALLOW_TAB_SWITCH_FALLBACK is true.
+  async function openPiP(tab) {
+    const browser = tab.linkedBrowser;
+
+    if (await sendToFrames(browser, "PictureInPicture:AutoToggle")) return true;
+
+    if (await withTabActive(tab, () => sendToFrames(browser, "PictureInPicture:KeyToggle"))) {
+      return true;
+    }
+
+    if (!ALLOW_TAB_SWITCH_FALLBACK || tab.selected) return false;
+
+    const previous = gBrowser.selectedTab;
+    try {
+      gBrowser.selectedTab = tab;
+      log("fallback: temporarily selected tab");
+      await sleep(TAB_SHOW_MS);
+      return await sendToFrames(browser, "PictureInPicture:KeyToggle");
+    } finally {
+      if (previous.isConnected && gBrowser.selectedTab === tab) {
+        gBrowser.selectedTab = previous;
+        log("fallback: restored previous tab");
+      }
+    }
+  }
+
   const triggerPiP = (e) => {
-    if (!e.ctrlKey || !hoveredTab) return;
+    if (!e.ctrlKey || !hoveredTab || triggering) return;
     if (lastTriggeredTab === hoveredTab) return;
 
     const now = Date.now();
-    if (now < triggerCooldownUntil) return;
-    if (now < returnCooldownUntil) return;
+    if (now < triggerCooldownUntil || now < returnCooldownUntil) return;
 
-    const browser = hoveredTab.linkedBrowser;
-    if (!browser) return;
+    const tab = hoveredTab;
+    const browser = tab.linkedBrowser;
+    if (!browser || !browser.browsingContext) return;
 
     // Don't open a second PiP for a tab that already has one.
     if (pipExistsForBrowser(browser)) {
-      lastTriggeredTab = hoveredTab;
+      lastTriggeredTab = tab;
       return;
     }
 
-    try {
-      const actor = browser.browsingContext
-        .currentWindowGlobal.getActor("PictureInPictureLauncher");
-      actor.sendAsyncMessage("PictureInPicture:AutoToggle");
-      lastTriggeredTab = hoveredTab;
-      // Hard cooldown: ignore any further triggers for the next 1s,
-      // long enough for the PiP window to actually appear.
-      triggerCooldownUntil = now + 1000;
-    } catch (err) {
-      console.warn("[uc-pip] Could not trigger PiP:", err);
-    }
+    triggering = true;
+    lastTriggeredTab = tab;
+    triggerCooldownUntil = now + 1000;
+
+    openPiP(tab)
+      .then((ok) => {
+        if (!ok) {
+          log("no video could be toggled in any frame");
+          lastTriggeredTab = null;   // allow an immediate retry on the same tab
+          triggerCooldownUntil = 0;
+        }
+      })
+      .catch((err) => console.warn("[uc-pip] Could not trigger PiP:", err))
+      .finally(() => { triggering = false; });
   };
 
   gBrowser.tabContainer.addEventListener("mouseover", (e) => {
@@ -72,17 +168,15 @@
       typeof related.closest === "function" &&
       related.closest(".tabbrowser-tab");
 
-    if (!stillInTab) {
-      hoveredTab = null;
-      // Reset lastTriggeredTab only when leaving the tab strip entirely.
-      // The hard cooldown above still protects against fast re-entry.
-      if (!related || (related.nodeType === 1 && related.closest && related.closest(".tabbrowser-tabs"))) {
-        // moving to another tab: allow a new trigger after the cooldown
-        // (do not reset here — the cooldown + lastTriggeredTab handle it)
-      } else {
-        lastTriggeredTab = null;
-      }
-    }
+    if (stillInTab) return;
+    hoveredTab = null;
+
+    // Reset lastTriggeredTab only when leaving the tab strip entirely; moving to another tab
+    // is covered by the cooldown + lastTriggeredTab.
+    const inStrip =
+      !related ||
+      (related.nodeType === 1 && related.closest && related.closest(".tabbrowser-tabs"));
+    if (!inStrip) lastTriggeredTab = null;
   });
 
   window.addEventListener("keydown", triggerPiP);
@@ -111,6 +205,9 @@
   };
 
   Services.wm.addListener(windowListener);
+  window.addEventListener("unload", () => {
+    try { Services.wm.removeListener(windowListener); } catch (e) {}
+  }, { once: true });
 
   function attachReturnListener(pipWin) {
     if (pipWin.__ucPipReturnListener) return;
@@ -130,15 +227,9 @@
           return;
         }
 
-        const gBrowser = browser.getTabBrowser();
-        const tab = gBrowser.getTabForBrowser(browser);
-        if (!tab) {
-          console.warn("[uc-pip] Could not find the originating tab.");
-        }
-
         PictureInPicture.closePipWindow(pipWin)
           .then(() => {
-            // Suppress any immediate re-open (e.g. cursor now over tab strip).
+            // Suppress any immediate re-open (e.g. cursor now over the tab strip).
             returnCooldownUntil = Date.now() + 500;
             lastTriggeredTab = null;
           })
