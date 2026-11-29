@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           pipSettings.uc.js
 // @description    Applies two Customize-panel settings to Picture-in-Picture windows:
-//                 uc.pip.mouse (1 = normal, 0 = click-through) -> [uc-pip-nomouse] + WS_EX_TRANSPARENT
+//                 uc.pip.mouse (1 = normal, 0 = click-through, tap Right Alt to toggle) -> [uc-pip-nomouse] + WS_EX_TRANSPARENT
 //                 uc.pip.opacity (10-100, unset = CSS default) -> --uc-pip-opacity on <html>
 // @include        main
 // ==/UserScript==
@@ -14,43 +14,51 @@
   const P_MOUSE = "uc.pip.mouse";
   const P_OPACITY = "uc.pip.opacity";
 
-  // --- Windows OS-level click-through via built-in ctypes ---
+  let ctypesRef = null;
   let user32 = null;
   let GetWindowLongPtrW = null;
   let SetWindowLongPtrW = null;
+  let GetAsyncKeyState = null;
+
   const GWL_EXSTYLE = -20;
   const WS_EX_TRANSPARENT = 0x00000020;
   const WS_EX_LAYERED = 0x00080000;
+  const VK_RMENU = 0xa5; // Right Alt
 
   if (Services.appinfo.OS === "WINNT") {
-    const { ctypes } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
-    user32 = ctypes.open("user32.dll");
+    ctypesRef = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs").ctypes;
+    user32 = ctypesRef.open("user32.dll");
     GetWindowLongPtrW = user32.declare(
       "GetWindowLongPtrW",
-      ctypes.winapi_abi,
-      ctypes.intptr_t,
-      ctypes.voidptr_t,
-      ctypes.int32_t
+      ctypesRef.winapi_abi,
+      ctypesRef.intptr_t,
+      ctypesRef.voidptr_t,
+      ctypesRef.int32_t
     );
     SetWindowLongPtrW = user32.declare(
       "SetWindowLongPtrW",
-      ctypes.winapi_abi,
-      ctypes.intptr_t,
-      ctypes.voidptr_t,
-      ctypes.int32_t,
-      ctypes.intptr_t
+      ctypesRef.winapi_abi,
+      ctypesRef.intptr_t,
+      ctypesRef.voidptr_t,
+      ctypesRef.int32_t,
+      ctypesRef.intptr_t
+    );
+    GetAsyncKeyState = user32.declare(
+      "GetAsyncKeyState",
+      ctypesRef.winapi_abi,
+      ctypesRef.int16_t,
+      ctypesRef.int32_t
     );
   }
 
   function setOsClickThrough(win, enable) {
-    if (!user32) return;
-    const { ctypes } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+    if (!user32 || !ctypesRef) return;
     const baseWin = win.docShell.treeOwner
       .QueryInterface(Ci.nsIInterfaceRequestor)
       .getInterface(Ci.nsIBaseWindow);
     if (!baseWin.nativeHandle) return;
 
-    const hwnd = ctypes.voidptr_t(ctypes.UInt64(baseWin.nativeHandle));
+    const hwnd = ctypesRef.voidptr_t(ctypesRef.UInt64(baseWin.nativeHandle));
     const cur = Number(GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
 
     if (enable) {
@@ -64,10 +72,49 @@
     }
   }
 
+  const isRightAltDown = () =>
+    GetAsyncKeyState ? (GetAsyncKeyState(VK_RMENU) & 0x8000) !== 0 : false;
+
+  let raltTimer = null;
+  let wasRaltDown = false;
+  let raltPaused = false;
+
+  function hasOpenPip() {
+    for (const _ of Services.wm.getEnumerator(TYPE)) return true;
+    return false;
+  }
+
+  function syncRightAltPoller() {
+    const prefClickThrough = Services.prefs.getIntPref(P_MOUSE, 1) === 0;
+    if (!prefClickThrough) raltPaused = false;
+
+    const wantPoll = !!GetAsyncKeyState && prefClickThrough && hasOpenPip();
+    if (wantPoll && !raltTimer) {
+      wasRaltDown = isRightAltDown();
+      raltTimer = setInterval(() => {
+        if (!hasOpenPip()) {
+          syncRightAltPoller();
+          return;
+        }
+        const down = isRightAltDown();
+        if (down && !wasRaltDown) {
+          raltPaused = !raltPaused; // toggle on key-down edge
+          applyAll();
+        }
+        wasRaltDown = down;
+      }, 50);
+    } else if (!wantPoll && raltTimer) {
+      clearInterval(raltTimer);
+      raltTimer = null;
+      wasRaltDown = false;
+    }
+  }
+
   function apply(win) {
     try {
       const el = win.document.documentElement;
-      const nomouse = Services.prefs.getIntPref(P_MOUSE, 1) === 0;
+      const prefClickThrough = Services.prefs.getIntPref(P_MOUSE, 1) === 0;
+      const nomouse = prefClickThrough && !raltPaused;
       el.toggleAttribute("uc-pip-nomouse", nomouse);
       setOsClickThrough(win, nomouse);
 
@@ -79,25 +126,40 @@
       }
     } catch (e) { /* window closing */ }
   }
-  const applyAll = () => { for (const w of Services.wm.getEnumerator(TYPE)) apply(w); };
+
+  const applyAll = () => {
+    for (const w of Services.wm.getEnumerator(TYPE)) apply(w);
+    syncRightAltPoller();
+  };
 
   const listener = {
     onOpenWindow(xulWin) {
       const win = xulWin.docShell.domWindow;
       win.addEventListener("load", () => {
-        if (win.document.documentElement.getAttribute("windowtype") === TYPE) apply(win);
+        if (win.document.documentElement.getAttribute("windowtype") === TYPE) {
+          apply(win);
+          syncRightAltPoller();
+        }
       }, { once: true });
     },
-    onCloseWindow() {},
+    onCloseWindow() {
+      setTimeout(syncRightAltPoller, 0);
+    },
   };
   Services.wm.addListener(listener);
 
-  const obs = { observe: applyAll };
+  const obs = {
+    observe(subject, topic, data) {
+      if (data === P_MOUSE) raltPaused = false;
+      applyAll();
+    },
+  };
   for (const p of [P_MOUSE, P_OPACITY]) Services.prefs.addObserver(p, obs);
 
   applyAll();
 
   window.addEventListener("unload", () => {
+    if (raltTimer) clearInterval(raltTimer);
     Services.wm.removeListener(listener);
     for (const p of [P_MOUSE, P_OPACITY]) {
       try { Services.prefs.removeObserver(p, obs); } catch (e) {}
