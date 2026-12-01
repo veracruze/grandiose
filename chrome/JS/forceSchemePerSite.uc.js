@@ -21,6 +21,11 @@
   // Optional extra CSS added to every listed site, e.g. "body { background: #fff !important; }"
   const EXTRA_CSS = "";
 
+  // false: the override is applied when the new page commits, so the page you are leaving never flips scheme.
+  // true: also apply when the navigation starts (a forced page is born with the right scheme, but the
+  // new tab page / previous site flashes the forced scheme while the site loads).
+  const EARLY_ACROSS_PAGES = false;
+
   // ---------- localization ----------
   let _locale;
   const getLocale = () => {
@@ -147,8 +152,12 @@
   };
 
   // ---------- applying the tab override ----------
-  // Only reset browsers WE forced, so devtools' own emulation isn't clobbered.
-  const forced = new WeakSet();
+  // Only reset browsing contexts WE forced, so devtools' own emulation isn't clobbered.
+  // Tracked per BrowsingContext id, not per <browser>: with bfcache-in-parent a tab swaps BrowsingContexts
+  // on navigation, and the override set when a listed site's load STARTS lands on the context of the page
+  // being left (e.g. the new tab page). Per-browser tracking reset the wrong context on Back and then
+  // forgot about it, leaving the restored page stuck on the forced scheme.
+  const forcedBC = new Set();
 
   const apply = (browser, uri = browser.currentURI) => {
     try {
@@ -158,10 +167,10 @@
       const mode = modeFor(hostOf(uri), readMap());
       if (mode) {
         if (top.prefersColorSchemeOverride !== mode) top.prefersColorSchemeOverride = mode;
-        forced.add(browser);
-      } else if (forced.has(browser)) {
+        forcedBC.add(top.id);
+      } else if (forcedBC.has(top.id)) {
         top.prefersColorSchemeOverride = "none";
-        forced.delete(browser);
+        forcedBC.delete(top.id);
       }
     } catch (e) {
       console.error("[forceScheme] apply failed:", e);
@@ -179,7 +188,15 @@
       const L = Ci.nsIWebProgressListener;
       if (flags & L.STATE_IS_DOCUMENT && flags & L.STATE_START) {
         try {
-          apply(browser, request.QueryInterface(Ci.nsIChannel).URI);
+          const target = request.QueryInterface(Ci.nsIChannel).URI;
+          // The override belongs to the tab, so applying it now also restyles the page that is STILL
+          // showing (about:newtab, about:home, the previous site) until the new document commits.
+          // So apply early only when it changes nothing visible (same mode before and after);
+          // otherwise wait for onLocationChange. Set EARLY_ACROSS_PAGES to true for the old behaviour.
+          const map = readMap();
+          const next = modeFor(hostOf(target), map);
+          const cur = modeFor(hostOf(browser.currentURI), map);
+          if (EARLY_ACROSS_PAGES || next === cur) apply(browser, target);
         } catch (e) { /* not a channel (e.g. about: page) */ }
       } else if (flags & L.STATE_IS_WINDOW && flags & L.STATE_STOP) {
         apply(browser);
@@ -188,7 +205,9 @@
     onLocationChange(browser, webProgress, request, location) {
       if (!webProgress.isTopLevel) return;
       apply(browser, location);
+      // the restored (Back/Forward) context can become current a moment after this notification
       setTimeout(() => apply(browser), 150);
+      setTimeout(() => apply(browser), 600);
     },
   });
 
