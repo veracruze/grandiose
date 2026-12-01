@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ### Fixed
 - Url dropdown bookmark star color follows dark/light themes. (White/Black with a tiny tint of accent color)
 - pip.Control.uc.js not grabbing extension based videos with "Ctrl + Hover on Tab".
+- forceSchemePerSite.uc.js - Fixed the timing of script applying and added occasions for removing (added better tracking).
 
 ## [1.0.2]
 ### Added
