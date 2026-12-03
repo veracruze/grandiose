@@ -19,6 +19,80 @@
   const TAB_SHOW_MS = 200;      // wait after activating a background tab so its page can lay out
   const ALLOW_TAB_SWITCH_FALLBACK = false; // last resort: briefly select the tab (visible flicker)
 
+  // Windows API bindings so Ctrl + Hover over a PiP window still works when click-through
+  // (WS_EX_TRANSPARENT / [uc-pip-nomouse]) is active.
+  let ctypesRef = null;
+  let user32 = null;
+  let GetAsyncKeyState = null;
+  let GetCursorPos = null;
+  let GetWindowRect = null;
+  let POINT = null;
+  let RECT = null;
+  let unloaded = false;
+  const VK_CONTROL = 0x11;
+
+  if (Services.appinfo.OS === "WINNT") {
+    ctypesRef = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs").ctypes;
+    user32 = ctypesRef.open("user32.dll");
+    POINT = new ctypesRef.StructType("POINT", [
+      { x: ctypesRef.int32_t },
+      { y: ctypesRef.int32_t },
+    ]);
+    RECT = new ctypesRef.StructType("RECT", [
+      { left: ctypesRef.int32_t },
+      { top: ctypesRef.int32_t },
+      { right: ctypesRef.int32_t },
+      { bottom: ctypesRef.int32_t },
+    ]);
+    GetAsyncKeyState = user32.declare(
+      "GetAsyncKeyState",
+      ctypesRef.winapi_abi,
+      ctypesRef.int16_t,
+      ctypesRef.int32_t
+    );
+    GetCursorPos = user32.declare(
+      "GetCursorPos",
+      ctypesRef.winapi_abi,
+      ctypesRef.int32_t,
+      POINT.ptr
+    );
+    GetWindowRect = user32.declare(
+      "GetWindowRect",
+      ctypesRef.winapi_abi,
+      ctypesRef.int32_t,
+      ctypesRef.voidptr_t,
+      RECT.ptr
+    );
+  }
+
+  const isCtrlDown = () =>
+    GetAsyncKeyState ? (GetAsyncKeyState(VK_CONTROL) & 0x8000) !== 0 : false;
+
+  function isCursorOverWindow(win) {
+    if (!GetCursorPos || !GetWindowRect || !ctypesRef) return false;
+    try {
+      const baseWin = win.docShell.treeOwner
+        .QueryInterface(Ci.nsIInterfaceRequestor)
+        .getInterface(Ci.nsIBaseWindow);
+      if (!baseWin.nativeHandle) return false;
+
+      const hwnd = ctypesRef.voidptr_t(ctypesRef.UInt64(baseWin.nativeHandle));
+      const pt = new POINT();
+      const rect = new RECT();
+      if (!GetCursorPos(pt.address()) || !GetWindowRect(hwnd, rect.address())) {
+        return false;
+      }
+      return (
+        pt.x >= rect.left &&
+        pt.x < rect.right &&
+        pt.y >= rect.top &&
+        pt.y < rect.bottom
+      );
+    } catch (err) {
+      return false;
+    }
+  }
+
   /* ==========================================================================
      PART 1 — Ctrl + Hover over a tab → open a floating PiP window
      ========================================================================== */
@@ -211,7 +285,11 @@
 
   Services.wm.addListener(windowListener);
   window.addEventListener("unload", () => {
+    unloaded = true;
     try { Services.wm.removeListener(windowListener); } catch (e) {}
+    if (user32) {
+      try { user32.close(); } catch (e) {}
+    }
   }, { once: true });
 
   function attachReturnListener(pipWin) {
@@ -219,9 +297,10 @@
     pipWin.__ucPipReturnListener = true;
 
     let returning = false;
+    const attachedAt = Date.now();
 
-    pipWin.document.addEventListener("mouseover", (e) => {
-      if (!e.ctrlKey || returning) return;
+    const returnToTab = () => {
+      if (returning) return;
       returning = true;
 
       try {
@@ -246,6 +325,27 @@
         console.error("[uc-pip] Return-to-tab failed:", err);
         returning = false;
       }
+    };
+
+    pipWin.document.addEventListener("mouseover", (e) => {
+      if (e.ctrlKey) returnToTab();
     });
+
+    if (GetAsyncKeyState && GetCursorPos && GetWindowRect) {
+      const pollTimer = pipWin.setInterval(() => {
+        if (unloaded) {
+          pipWin.clearInterval(pollTimer);
+          return;
+        }
+        if (returning || Date.now() - attachedAt < 400) return;
+        if (isCtrlDown() && isCursorOverWindow(pipWin)) {
+          returnToTab();
+        }
+      }, 50);
+
+      pipWin.addEventListener("unload", () => {
+        pipWin.clearInterval(pollTimer);
+      }, { once: true });
+    }
   }
 })();
