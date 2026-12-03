@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Changed
 - How PiP (Picture in picture) is modified. It's now being handled on native OS handle level, which means you can have PiP videos open and interact with what stands under it after you set transparency. You have to set PiP mouse to "Off" and tap your right alt to enable/disable your PiP controls. All other functionality remains as is.
+- Ctrl + Hover over a PiP window still returns the video to its tab and also opens them; even when click-through mode is active.
 
 ### Fixed
 - Url dropdown bookmark star color follows dark/light themes. (White/Black with a tiny tint of accent color)
