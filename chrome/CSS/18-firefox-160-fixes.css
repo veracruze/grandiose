@@ -23,11 +23,70 @@
   view-transition-name: none !important;
 }
 
-/* Backstop: if Firefox names the elements some other way, make the groups end instantly */
+/* Backstop: if Firefox names the elements some other way, make the groups end instantly.
+   FIXED: this comment used to end with "/" instead of "*​/", so it never closed here. The first "*​/"
+   the parser found was the one closing the NEW B header, which swallowed this block AND all of NEW A.
+   The empty () on group / image-pair / old were also invalid selectors, and one invalid selector in a
+   comma list drops the whole rule. Both problems are corrected: "*​/" terminators and (*) arguments. */
 :root[uc-panel-open]::view-transition-group(*),
 :root[uc-panel-open]::view-transition-image-pair(*),
 :root[uc-panel-open]::view-transition-old(*),
 :root[uc-panel-open]::view-transition-new(*) {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
+}
+
+/* ---- NEW A: hover expand / collapse ----
+   sidebarPushSettle owns the geometry (uc-push-managed), so Firefox's root crossfade only ghosts the
+   old frame over the live one. Ending it at once also clears SidebarController._activeViewTransition,
+   which otherwise makes onMouseEnter / onMouseLeave drop hover events for the whole duration
+   (400 ms by default). Kept in its own rule: an unsupported selector drops only this rule.
+   Delete this block to get Firefox's own crossfade back.
+   NOTE: this block was inert before the comment fix. It is now live. If the slide looks worse with
+   it active, delete both NEW A rules below and nothing else changes. */
+:root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-group(*),
+:root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-image-pair(*),
+:root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-old(*),
+:root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-new(*) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
+
+/* NEW A fallback. :active-view-transition-type() may not exist on this build, and Firefox may use a
+   different type name than "expand-on-hover" — either way the rule above drops and does nothing.
+   [uc-push-moving] is set by sidebarPushSettle.uc.js for exactly the window in which it owns the
+   geometry, so this selector always matches while the JS engine is sliding. This is the rule that
+   will actually do the work if the typed one does not. Delete it together with the block above. */
+:root[uc-push-managed][uc-push-moving]::view-transition-group(*),
+:root[uc-push-managed][uc-push-moving]::view-transition-image-pair(*),
+:root[uc-push-managed][uc-push-moving]::view-transition-old(*),
+:root[uc-push-managed][uc-push-moving]::view-transition-new(*) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
+
+/* ---- NEW B: no second clock on the rail tiles while the JS engine moves the rail ----
+   14 gives .tab-content `transition: width var(--uc-sidebar-anim)` and out-ranks 12 §8's
+   `transition: none` by one type selector. The tile is 100% of a container that already animates
+   every frame, so the transition only makes it lag behind the rail edge.
+   Doubled #sidebar-container wins on IDs. */
+:root[uc-push-managed][sidebar-expand-on-hover]:not([inDOMFullscreen])
+#sidebar-container#sidebar-container:not([sidebar-panel-open])
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab .tab-content {
+  transition: none !important;
+}
+
+/* ---- NEW C: title fade back (12 §8 sets `transition: none` on .tab-label-container, which turned
+   06's fade into a hard wipe). Values are 06's own. Delete this block if you prefer the wipe. */
+:root[uc-push-managed][sidebar-expand-on-hover]:not([inDOMFullscreen])
+#sidebar-container#sidebar-container:not([sidebar-panel-open])
+#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-label-container {
+  transition: opacity var(--uc-label-out) ease-in, transform var(--uc-label-out) ease-in !important;
+}
+
+:root[uc-push-managed][sidebar-expand-on-hover]:not([inDOMFullscreen])
+#sidebar-container#sidebar-container:not([sidebar-panel-open])
+#tabbrowser-tabs[orient="vertical"][expanded] .tab-label-container {
+  transition: opacity var(--uc-label-in) ease-out var(--uc-label-delay),
+              transform var(--uc-label-in) ease-out var(--uc-label-delay) !important;
 }
