@@ -232,7 +232,7 @@
   width: var(--uc-icon-size) !important;
   height: var(--uc-icon-size) !important;
   transform: none !important;
-  padding-right: 2px !important;
+  padding-right: 0px !important;
   image-rendering: auto !important;   /* Firefox's default smoothing; "pixelated" gives hard edges */
 }
 
