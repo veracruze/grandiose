@@ -223,8 +223,8 @@
   --uc-audio-icon-playing: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20style='fill:AccentColorText'%20d='M5.6%203.7v8.6c0%20.5.5.8.9.5l6-4.3a.6.6%200%200%200%200-1l-6-4.3c-.4-.3-.9%200-.9.5Z'/%3E%3C/svg%3E");  /* play triangle: audio is playing */
   --uc-audio-icon-muted: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Crect%20style='fill:AccentColorText'%20x='3.8'%20y='3'%20width='3.2'%20height='10'%20rx='1.1'/%3E%3Crect%20style='fill:AccentColorText'%20x='9'%20y='3'%20width='3.2'%20height='10'%20rx='1.1'/%3E%3C/svg%3E");    /* pause bars: the tab is muted */
   --uc-audio-icon-blocked: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Crect%20style='fill:AccentColorText'%20x='3.5'%20y='3.5'%20width='9'%20height='9'%20rx='1.9'/%3E%3C/svg%3E");  /* stop square: media was blocked from autoplaying */
-  --uc-audio-top: -9px;      /* vertical tabs: position (negative = outside the favicon) */
-  --uc-audio-right: -6px;
+  --uc-audio-top: -4px;      /* vertical tabs: position (negative = outside the favicon) */
+  --uc-audio-right: -3px;
   --uc-audio-size: 16px;     /* vertical tabs: circle size. Smaller than the old 18px: a small circle has less edge to look rough. Keep it a whole number */
   --uc-audio-pad: 2px;       /* vertical tabs: space around the icon (smaller = bigger icon) */
   --uc-audio-badge-y: -9px;  /* horizontal tabs: badge height. More negative = higher (-12px moves it 2px up) */
