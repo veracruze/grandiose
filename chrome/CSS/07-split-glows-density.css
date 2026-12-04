@@ -63,10 +63,10 @@
   --uc-rail-pad-block: 8px;
   --uc-urlbar-h: 28px;
   --uc-menu-pad-block: 3px;
-  --uc-audio-size: 15px;
+  --uc-audio-size: 11px;
   --uc-audio-size-h: 15px;
-  --uc-audio-top: -7px;      /* vertical tabs: position (negative = outside the favicon) */
-  --uc-audio-right: -2px;
+  --uc-audio-top: -3px;      /* vertical tabs: position (negative = outside the favicon) */
+  --uc-audio-right: -1px;
 
   /* Menu and bookmark icon sizes (NEW). Compact keeps the 16px everyone else uses; the gap is the space between a menu icon and its label */
   --uc-menu-icon-size: 16px;
@@ -100,10 +100,10 @@
   --uc-rail-pad-block: 14px;
   --uc-urlbar-h: 42px;
   --uc-menu-pad-block: 12px;
-  --uc-audio-size: 22px;
+  --uc-audio-size: 18px;
   --uc-audio-size-h: 22px;
-  --uc-audio-top: -12px;     /* NEW: Touch inherited Normal's -9px / -6px for a bigger badge. Same badge-centre offsets as Normal (1px above, 2px inside the favicon's top-right corner), recomputed for 22px: -1 - 11, 2 - 11 */
-  --uc-audio-right: -9px;
+  --uc-audio-top: -6px;     /* NEW: Touch inherited Normal's -9px / -6px for a bigger badge. Same badge-centre offsets as Normal (1px above, 2px inside the favicon's top-right corner), recomputed for 22px: -1 - 11, 2 - 11 */
+  --uc-audio-right: -5px;
 
   /* Menu and bookmark icon sizes (NEW): Touch menus and bookmark rows are taller, so their icons grow with them */
   --uc-menu-icon-size: 20px;
@@ -200,7 +200,7 @@
 
 /* HOLD. :root#main-window instead of :has(#tabbrowser-tabbox): that :has() was always true and was only there to add one ID of specificity over the
    plain rules above. An id on the root gives the same weight without a selector the browser has to re-check on every DOM change. */
-:root#main-window[sidebar-expand-on-hover][uc-rail-hold]:not([fullscreenNavToolboxHidden]:not([uc-fs-overlay-rail])) sidebar-main {
+:root#main-window[sidebar-expand-on-hover][uc-rail-hold] sidebar-main {
   --uc-rail-buttons-opacity: 0;
   --uc-rail-buttons-trans: opacity var(--uc-rail-buttons-fade-out, 0ms) ease-in;
   --uc-rail-chevron-anim-name: uc-chevron-out;
@@ -209,7 +209,7 @@
   --uc-rail-chevron-anim-ease: ease-in;
 }
 
-:root#main-window[sidebar-expand-on-hover][uc-rail-hold="snap"]:not([fullscreenNavToolboxHidden]:not([uc-fs-overlay-rail])) sidebar-main {
+:root#main-window[sidebar-expand-on-hover][uc-rail-hold="snap"] sidebar-main {
   --uc-rail-buttons-trans: none;
   --uc-rail-chevron-anim-duration: 0s;
 }
