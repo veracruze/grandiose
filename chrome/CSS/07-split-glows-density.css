@@ -60,6 +60,8 @@
   --uc-newtab-nudge: 0px;      /* "+" glyph: fine adjustment, positive = right. 0px now that the favicon column is centred (it was -1px to hide the 2px the favicons sat to the right) */
   --uc-rail-buttons-w: 22px;   /* size of the bottom rail buttons (square) while collapsed; their 16px icon stays the same. The space around them is worked out from the rail width */
   --uc-favicon-pad: 6px;
+  --favicon-radius: 9px;     /* Solid inner radius (16px icon = max 8px) */
+  --favicon-fade-end: 16px;   /* Where the icon reaches 100% transparency */
   --uc-rail-pad-block: 8px;
   --uc-urlbar-h: 28px;
   --uc-menu-pad-block: 3px;
@@ -96,6 +98,8 @@
   --uc-icon-size: 38px;       /* CHANGED from 24px: Touch was SMALLER than Normal (32px, 01) and equal to Compact. 38px is the value this block's old comment mentions */
   --uc-rail-collapsed: 60px;
   --uc-favicon-pad: 8px;       /* horizontal inactive tabs: same as Normal (the pad does not depend on tab width or icon size). Probe: +1px of pad = icon 0.5px right */
+  --favicon-radius: 16px;     /* Solid inner radius (16px icon = max 8px) */
+  --favicon-fade-end: 20px;   /* Where the icon reaches 100% transparency */
   --uc-rail-buttons-w: 48px;   /* CHANGED from 42px - beefier rail buttons (6px air each side at 60px rail; use 46px for a little more) */
   --uc-rail-pad-block: 14px;
   --uc-urlbar-h: 42px;
