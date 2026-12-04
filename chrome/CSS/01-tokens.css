@@ -100,6 +100,8 @@
   --uc-tab-drop: 3px;        /*Horizontal tabs' height*/
   --uc-tab-w: 50px;          /* horizontal tabs: width of an inactive tab */
   --uc-pinned-w: calc(var(--TabsHeight) * 1px + 5px);   /* horizontal tabs: width of a pinned tab. Same as the tab height (04), so it is a square; set e.g. 60px for wider */
+  --favicon-radius: 17px;     /* Solid inner radius (16px icon = max 8px) */
+  --favicon-fade-end: 30px;   /* Where the icon reaches 100% transparency */
   --uc-icon-size: 32px;           /* favicon size (both tab layouts) */
   --uc-rail-pad-block: 12px; /* vertical tabs: space above and below the favicon in a tab */
   --uc-rail-pad-start: calc((var(--uc-rail-collapsed) - var(--uc-icon-size)) / 2 + 5px); /* Vertical rail favicon (and throbber, and "+" button) centring on the RAIL, one formula for Normal and Touch: Normal 13px, Touch 15px. The rail tabs have a -1px margin, so their own box sits 1px left of the rail's centre; the probe (icon vs tab centre) reads 0 at +3px but the icon then looks 1px left of the rail (2px less space on the left). +4px centres it on the rail.*/
