@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
 ## [1.0.4]
+### Added
+- Favicon rounding settings and transparent shading for softer look.
+
 ### Changed
 - New sidebar animations are made to use wall-clock progress instead of summed frame deltas.
 - AltGr button triggering Ctrl on press; triggering a send to tab signal when hovering on a PiP video on keyboard layouts different than US ones. 
