@@ -199,7 +199,7 @@
   };
 
   let releaseTimer = null, failTimer = null, preTimer = null;
-  let inside = false, wasExpanded = false, mouseenterAt = 0;
+  let wasExpanded = false, mouseenterAt = 0;
 
   // ---- FF160: hook startViewTransition so release fires when the VT finishes ---------------------
   // Firefox 160 uses view transitions for sidebar animations and no longer sets sidebar-ongoing-animations
@@ -212,14 +212,14 @@
     document.startViewTransition = function (cb) {
       const t = _origSV(cb);
       if (t && t.finished) {
-        t.finished.then(() => {
+        t.finished.finally(() => {
           if (!html.hasAttribute("uc-rail-hold")) return;
           setTimeout(() => {
-            if (!isSliding() && html.hasAttribute("uc-rail-hold")) {
+            if (html.hasAttribute("uc-rail-hold")) {
               release();
             }
           }, 20);
-        }).catch(() => {});
+        });
       }
       return t;
     };
@@ -261,59 +261,66 @@
     failTimer = setTimeout(release, failsafe);
   }
 
-  // ---- watchRail: pre-fade on expand AND on collapse ---------------------------------------------
-  function watchRail() {
-    const rail = getRail();
-    if (!rail || rail.__ucRailHold) return;
-    rail.__ucRailHold = true;
+  // ---- hookSidebarController: sync directly with Firefox's MousePosTracker & launcher transitions ----
+  function hookSidebarController() {
+    const sc = window.SidebarController;
+    if (!sc || sc.__ucRailHoldHooked) return !!sc;
+    sc.__ucRailHoldHooked = true;
 
-    rail.addEventListener("mouseenter", () => {
-      if (isSuppressed()) return;
-      // Cancel a pre-fade hold set by a mouseleave that didn't lead to a collapse
-      // (the user came right back). Without this, buttons would stay hidden while
-      // the rail is still expanded.
-      if (html.getAttribute("uc-rail-hold") === "enter" && !isSliding() && rail.hasAttribute("expanded")) {
-        release();
-      }
-      inside = true;
+    const origOnMouseEnter = sc.onMouseEnter.bind(sc);
+    sc.onMouseEnter = function (...args) {
+      const res = origOnMouseEnter(...args);
+      if (isSuppressed()) return res;
+      const rail = getRail();
+      if (!rail || rail.hasAttribute("expanded")) return res;
+      if (!this.mouseEnterTask?.isArmed) return res;
+
       mouseenterAt = performance.now();
-      if (rail.hasAttribute("expanded")) return;
-
-      // PRE-FADE ON EXPAND. Firefox expands after `hoverDelay` ms; arming the hold at
-      // hover-delay − fadeOut − lead makes the button row and » chevron fully faded
-      // BEFORE the rail starts sliding. FF160 starts the expand VT ~220 ms before the
-      // pref value elapses, hence the extra constant PRE_FADE_SAFETY_MS on top of the
-      // user-tunable preFadeLeadMs. (This whole block was missing from the old file —
-      // it only had a "...existing pre-fade-on-expand logic..." stub and never pre-faded.)
       const hoverDelay = getHoverDelay();
-      if (hoverDelay <= 0) return;
+      if (hoverDelay <= 0) return res;
       const fireAt = Math.max(0, hoverDelay - timings.effectiveFadeOutMs - timings.preFadeLeadMs - PRE_FADE_SAFETY_MS);
       clearTimeout(preTimer);
       preTimer = setTimeout(() => {
-        if (isSuppressed() || !inside) return;
+        if (isSuppressed() || !this.mouseEnterTask?.isArmed) return;
         if (rail.hasAttribute("expanded") || isSliding()) return;
         hold("enter", EXPAND_RELEASE_TIMEOUT);
         dbg(`pre-fade on expand (delay ${hoverDelay}, lead ${timings.preFadeLeadMs}, fadeOut ${timings.effectiveFadeOutMs}, elapsed ${Math.round(performance.now() - mouseenterAt)})`);
       }, fireAt);
-    });
+      return res;
+    };
 
-    rail.addEventListener("mouseleave", () => {
-      inside = false;
+    const origDebouncedMouseEnter = sc.debouncedMouseEnter.bind(sc);
+    sc.debouncedMouseEnter = function (...args) {
       clearTimeout(preTimer);
-      if (isSuppressed()) return;
+      if (!isSuppressed() && html.getAttribute("uc-rail-hold") !== "enter") {
+        hold("enter", EXPAND_RELEASE_TIMEOUT);
+      }
+      return origDebouncedMouseEnter(...args);
+    };
 
-      // PRE-FADE ON COLLAPSE. On FF160 the [expanded] removal fires late (end of the view
-      // transition), so the buttons would stay visible until the rail had already shrunk.
-      // Start the fade the moment the pointer leaves an expanded rail. Long failsafe —
-      // the slide is ~400 ms, so a short one releases mid-slide. (Old file used the
-      // 250 ms idle failsafe here, which released the hold before the collapse finished.)
-      if (rail.hasAttribute("expanded") && !html.hasAttribute("uc-rail-hold")) {
+    const origCollapseLauncher = sc._collapseLauncher.bind(sc);
+    sc._collapseLauncher = function (...args) {
+      clearTimeout(preTimer);
+      if (!isSuppressed() && !html.hasAttribute("uc-rail-hold")) {
         hold("enter", COLLAPSE_FAILSAFE_TIMEOUT);
       }
-      if (html.getAttribute("uc-rail-hold") === "enter" && !rail.hasAttribute("expanded")) {
-        release();
-      }
-    });
+      return origCollapseLauncher(...args);
+    };
+
+    const origOnMouseLeave = sc.onMouseLeave.bind(sc);
+    sc.onMouseLeave = function (...args) {
+      clearTimeout(preTimer);
+      return origOnMouseLeave(...args);
+    };
+
+    return true;
+  }
+
+  function watchRail() {
+    const rail = getRail();
+    if (!rail) return false;
+    rail.__ucRailHold = true;
+    return hookSidebarController();
   }
 
   // ---- watchTabs: track the expanded state across every carrier Firefox uses ----------------------
@@ -341,7 +348,12 @@
           failTimer = setTimeout(release, EXPAND_RELEASE_TIMEOUT);
         }
       } else {
-        hold("enter", COLLAPSE_FAILSAFE_TIMEOUT);
+        if (html.getAttribute("uc-rail-hold") !== "enter") {
+          hold("enter", COLLAPSE_FAILSAFE_TIMEOUT);
+        }
+        if (!isSliding()) {
+          release();
+        }
       }
     }).observe(tabs, { attributes: true, attributeFilter: ["expanded"] });
   }
@@ -408,6 +420,7 @@
           : new MouseEvent(type, init));
       } catch (e) {}
     }
+    try { window.SidebarController?.onMouseEnter?.(); } catch (e) {}
     dbg("customize closed: pointer still on rail, nudged hover-expand");
   }
 
@@ -437,7 +450,15 @@
 
   const slideObserver = new MutationObserver(() => {
     dbg("sidebar-ongoing-animations changed");
-    if (!html.hasAttribute("uc-rail-hold")) return;
+    if (!html.hasAttribute("uc-rail-hold")) {
+      if (!isSuppressed() && isSliding()) {
+        const rail = getRail();
+        if (rail && rail.hasAttribute("expanded")) {
+          hold("enter", COLLAPSE_FAILSAFE_TIMEOUT);
+        }
+      }
+      return;
+    }
     if (isSliding()) {
       clearTimeout(releaseTimer);
       clearTimeout(failTimer);
@@ -519,7 +540,7 @@
   const ready = () => {
     const rail = getRail();
     const tabs = getTabs();
-    return !!(rail && rail.__ucRailHold && rail.shadowRoot && rail.shadowRoot.__ucRailChevron && tabs && tabs.__ucRailHold);
+    return !!(rail && rail.__ucRailHold && window.SidebarController?.__ucRailHoldHooked && rail.shadowRoot && rail.shadowRoot.__ucRailChevron && tabs && tabs.__ucRailHold);
   };
   const setup = () => {
     applyChevronStyles();
