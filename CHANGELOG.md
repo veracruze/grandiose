@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [1.0.4]
 ### Changed
 - New sidebar animations are made to use wall-clock progress instead of summed frame deltas.
+- AltGr button triggering Ctrl on press; triggering a send to tab signal when hovering on a PiP video on layouts different than US ones. 
 
 ### Fixed
 - Chevron/Bottom Buttons on sidebar hiding/revealing properly
