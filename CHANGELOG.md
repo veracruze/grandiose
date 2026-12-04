@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [1.0.4]
+### Changed
+- New sidebar animations are made to use wall-clock progress instead of summed frame deltas.
+
+### Fixed
+- Chevron/Bottom Buttons on sidebar hiding/revealing properly
+- Audio mute/unmute/blocked buttons nudged to fit inside their tabs under vertical tabs.
+
 ## [1.0.3]
 ### Added
 - "Accent Colour" colors the second color of the gradient now, if the "Two-colour gradient" setting is on. 
