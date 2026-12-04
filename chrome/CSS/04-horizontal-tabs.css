@@ -30,7 +30,7 @@
 }
 
 #TabsToolbar #tabbrowser-arrowscrollbox > :nth-last-child(1 of :is(.tabbrowser-tab, tab-split-view-wrapper):not([hidden])) {
-  margin-inline-start: -0.2px !important;
+  margin-inline-start: 0px !important;
   margin-inline-end: 1px !important;
 }
 
@@ -221,6 +221,14 @@
 }
 
 .tab-icon-image {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  mask-image: radial-gradient(
+    circle,
+    black var(--favicon-radius),
+    rgba(0, 0, 0, 0.75) calc(var(--favicon-radius) + 1px),
+    transparent var(--favicon-fade-end)
+  ) !important;
   width: var(--uc-icon-size) !important;
   height: var(--uc-icon-size) !important;
   transform: none !important;
