@@ -496,6 +496,12 @@
    syncCustomize), so this rule never feeds into the ResizeObserver that
    publishes --uc-panel-w. */
 
+/* 0) Prevent Firefox's view-transition cross-fade from flashing the page/sidebar when a panel opens in fullscreen
+   (12-fullscreen-overlay.css sets view-transition-name: none only for :not([sidebar-panel-open])). */
+:root[uc-customize-open][inFullscreen]:not([inDOMFullscreen]) :is(#tabbrowser-tabbox, #sidebar-container, #sidebar-box) {
+  view-transition-name: none !important;
+}
+
 /* 1) rail: empty box, not in the pointer tracker's way, on whatever side it lives */
 :root[uc-customize-open][inFullscreen]:not([inDOMFullscreen])
 #sidebar-container#sidebar-container#sidebar-container#sidebar-container {
