@@ -132,32 +132,10 @@
 }
 
 /* ==========================================================================
-   SECTION 4: WINDOWED - PUSH/RETRACT (Overlay mode OFF)
-   The expanded rail pushes the page: slides with the rail, then resizes once.
-   State machine driven by sidebarPushSettle.uc.js via [uc-push] attribute.
+   SECTION 4: WINDOWED - STILL MODE (Overlay mode OFF)
+   Legacy left-side translate push rules removed; geometry is driven by
+   sidebarPushSettle.uc.js (Section 7) with pageX = 0 on both sides.
    ========================================================================== */
-
-/* Base transition for the slide */
-:root[uc-overlay-off][sidebar-expand-on-hover]:not([inDOMFullscreen]) #tabbrowser-tabbox#tabbrowser-tabbox {
-  transition: translate var(--uc-sidebar-anim) !important;
-}
-
-/* Step 1: hovered, sliding (left rail only) */
-:root[uc-push-managed][uc-overlay-off][sidebar-expand-on-hover]:not([inDOMFullscreen], [uc-customize-open]) #tabbrowser-tabbox#tabbrowser-tabbox[sidebar-launcher-hovered]:not([sidebar-panel-open], [sidebar-positionend]) {
-  translate: calc(var(--uc-rail-expanded-w) - var(--uc-rail-collapsed)) 0 !important;
-}
-
-/* Step 2: settled, resized from the right */
-:root[uc-push-managed][uc-overlay-off][sidebar-expand-on-hover][uc-push="settled"]:not([inDOMFullscreen], [uc-customize-open]) #tabbrowser-tabbox#tabbrowser-tabbox:not([sidebar-panel-open], [sidebar-positionend]) {
-  translate: none !important;
-  padding-inline-start: calc(var(--uc-rail-expanded-w) - var(--uc-rail-collapsed)) !important;
-  transition: translate var(--uc-push-resize-ms, 260ms) ease-out, padding-inline var(--uc-push-resize-ms, 260ms) ease-out !important;
-}
-
-:root[uc-push-managed][uc-overlay-off][sidebar-expand-on-hover][uc-push="settled"]:not([inDOMFullscreen], [uc-customize-open]) #tabbrowser-tabbox#tabbrowser-tabbox[sidebar-positionend]:not([sidebar-panel-open]) {
-  padding-inline-end: calc(var(--uc-rail-expanded-w) - var(--uc-rail-collapsed)) !important;
-  transition: padding-inline-end var(--uc-push-resize-ms, 260ms) ease-out !important;
-}
 
 /* ==========================================================================
    SECTION 5: FULLSCREEN - PUSH MODE (Overlay mode OFF in fullscreen)
