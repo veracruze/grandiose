@@ -143,7 +143,7 @@
    Targets (--uc-rail-collapsed): Standard 50px, Compact 40px, Touch 60px (set in the density blocks above).
    Rule 5 (hide tabs and sidebar) uses this directly; rules 1–2 and the pre-rule go through --uc-active-collapsed,
    an alias of --uc-rail-collapsed defined at the top of 01-tokens.css (those rules are invalid without it).
-   
+
    FULLSCREEN: the rail's layout width stays at that same collapsed width. It is hidden by the fullscreen files, not by a width of 0:
    12-fullscreen-overlay.css slides it off screen (transform), 11 animates its flex-basis when overlay mode is off. A 0px target here made
    every tile 0px wide while the toolbar was hidden and then animated 0 -> 50px on reveal, which fought those slides.
