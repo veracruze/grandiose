@@ -92,7 +92,7 @@ chrome/
 ├─ userContent.css
 ├─ thinking-dots.svg
 ├─ 1px-transparent.png
-├─ css/        (00-fonts.css … 19-rail-icons.css)
+├─ css/        (00-fonts.css … 20-tabstrip-overflow.css, user-overrides.css)
 ├─ JS/         (*.uc.js)
 └─ fonts/      (optional, you download these yourself, see Fonts)
 ```
@@ -173,7 +173,7 @@ You do not need to set these. They are written by the scripts or the Customize s
 | `uc.glow.strength` | Customize panel | Tab and split-view glow |
 | `uc.background.image`, `uc.background.dim`, `uc.background.image.opacity` | Customize panel | Background image |
 | `uc.surface.opacity`, `uc.tab.opacity`, `uc.popup.opacity` | Customize panel | Translucency |
-| `uc.theme.colors` | Customize panel | Colour source: Accent (0) or Firefox theme (1). With a non-default theme the accent and gradient colours follow the theme |
+| `uc.theme.colors` | Customize panel | Colour source: User Defined (0) or Firefox theme (1). With a non-default theme the accent and gradient colours follow the theme |
 | `uc.theme.lastId` | `SidebarToggles.uc.js` | Remembers the last active theme, so a theme change made while Firefox was closed is noticed |
 | `uc.newtab.sheet` | `SidebarToggles.uc.js` | Remembers the user sheet that gives `about:newtab` the accent colour |
 | `ui.systemUsesDarkTheme` | Customize panel | Theme mode: Light (0), Dark (1) or Device (no value set, same as `about:addons`) |
@@ -220,7 +220,7 @@ The theme needs no addon. The higher quality favicon replacer and the extension 
   - Sidebar behavior changes on hover on different objects.
   - Title scrolls, if the title is too long to read.
 - **Customize sidebar panel** additions: theme mode (Light / Dark / Device), color scheme, selection colour, density, overlay mode, hover delay, colour source (Accent or Firefox theme), accent, gradient, glow, background image, and opacity controls (`SidebarToggles.uc.js`).
-- **Colour source and Theme mode** Choose *Accent* (the Accent colour field, or your Windows accent while it is empty) or *Firefox theme*. With a non-default theme the accent and gradient colours are copied from the active theme and follow it when you switch themes or light/dark variants (the two colour fields are dimmed while it is on). The same accent colours the buttons and toggles on `about:newtab`. Theme mode is the same Light / Dark / Device switch as `about:addons` > Themes (`SidebarToggles.uc.js`).
+- **Colour source and Theme mode** Choose *User Defined* (the Accent colour field, or your Windows accent while it is empty) or *Firefox theme*. With a non-default theme the accent and gradient colours are copied from the active theme and follow it when you switch themes or light/dark variants (the two colour fields are dimmed while it is on). The same accent colours the buttons and toggles on `about:newtab`. Theme mode is the same Light / Dark / Device switch as `about:addons` > Themes (`SidebarToggles.uc.js`).
 - **Fullscreen overlay mode**: toolbar and rail slide over the page instead of resizing it (`css/11`, `12`, `fullscreenOverlayMode.uc.js`).
 - **Sidebar panels over the page** (History, Bookmarks, Customize) so nothing resizes when they open (`css/13`).
 - **Hide-sidebar edge reveal** and the *Keep sidebar visible* / *Reveal sidebar* menu items (`sidebarAutoHide.uc.js`). The labels follow the interface language (17 languages, English fallback).
@@ -272,7 +272,7 @@ You will probably want to edit in `userContent.css`: `--bj-left`, `--bj-clock`, 
 
 ## Troubleshooting
 
-1. Open the Browser Console (`Ctrl+Shift+J`) and filter for `[uc]`. Each script logs one line if a Firefox member it needs is missing.
+1. Open the Browser Console (`Ctrl+Shift+J`) and filter for `[uc]`. `selfCheck.uc.js` prints one `[uc] selfcheck:` summary line a few seconds after startup (Firefox version, how many checks passed, which failed); each script also logs one line if a Firefox member it needs is missing.
 2. Nothing styled at all: check `toolkit.legacyUserProfileCustomizations.stylesheets` and clear the startup cache.
 3. CSS works but scripts do nothing: fx-autoconfig is not loading. Check its setup and the Browser Console.
 4. Missing throbber or fonts: check that `thinking-dots.svg` and your font files are in the paths listed above.
@@ -293,7 +293,7 @@ You will probably want to edit in `userContent.css`: `--bj-left`, `--bj-clock`, 
 
 ## License
 
-Copyright (C) 2026 YOUR NAME
+Copyright (C) 2026 veracruze
 
 This project is free software under the GNU General Public License v3.0, see [`LICENSE`](LICENSE). You may use it, change it, fork it and share it, but copies and modified versions must stay under the same license, keep this notice, and include the source. There is no warranty of any kind: you use it at your own risk, including the installer, which changes files in your Firefox profile and in Firefox's install folder. Third-party components keep their own licenses, see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
