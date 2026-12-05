@@ -9,7 +9,7 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 - `selfCheck.uc.js`: a few seconds after startup it checks that the Firefox internals the theme depends on still exist and logs one `[uc] selfcheck:` line to the Browser Console (Firefox version, checks passed, which failed). It says so when Firefox was updated since the last run. Switch off with `uc.selfcheck.enabled` = false.
 - `tools/check.mjs` and a GitHub Actions workflow (`.github/workflows/check.yml`): every `@import` and relative `url()` resolves with the exact file-name case, CSS comments and braces balance, every script parses, every script is listed in the `userChrome.css` header. The installer is parse-checked on Windows.
 - Bug report issue template that asks for the Firefox version, the `[uc]` Browser Console output and the density / sidebar mode.
-- `SidebarToggles.uc.js`: Headers/grouping and more styling via sliders under "Customize sidebar" panel..
+- `SidebarToggles.uc.js`: Headers/grouping and more styling via sliders under "Customize sidebar" panel.
 
 ### Changed
 - `chrome/CSS/` is now `chrome/css/`, the name `userChrome.css`, `chrome.manifest` and the README already used. This matters on case-sensitive checkouts.
