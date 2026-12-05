@@ -62,11 +62,11 @@
   --uc-sf-shade-70: color-mix(in srgb, var(--uc-surface-base), black 70%);
   --uc-sf-shade-80: color-mix(in srgb, var(--uc-surface-base), black 80%);
   --uc-sf-shade-90: color-mix(in srgb, var(--uc-surface-base), black 90%);
-  
+
   /* States that are the same in light and dark */
   --uc-focus: var(--uc-accent);               /* focus ring / focused border */
   --uc-focused: var(--uc-hover);              /* background of a keyboard-focused button */
-  
+
   /* Primary (blue-style) button. Black base with white text: accent-independent, always readable.
      Hover goes slightly LIGHTER (shade-90 = 90% black + 10% accent, still very dark) so white text
      stays readable. Active goes a step lighter still (shade-80). The previous --uc-primary-hover was
@@ -335,7 +335,8 @@
   --uc-gradient-hi-white: 30%;  /* the light end of the drift is the accent with this much white (0% = the pure accent) */
   --uc-gradient-lo-black: 30%;  /* the dark end of the drift is the accent with this much black (0% = the pure accent) */
   --uc-gradient-hi: color-mix(in srgb, var(--uc-surface-base), white var(--uc-gradient-hi-white));
-  --uc-gradient-lo: color-mix(in srgb, var(--uc-surface-base), black var(--uc-gradient-lo-black));  --uc-gradient-angle: 180deg; /* direction of the gradient (toolbar, sidebar rail, panels) */
+  --uc-gradient-lo: color-mix(in srgb, var(--uc-surface-base), black var(--uc-gradient-lo-black));
+  --uc-gradient-angle: 180deg; /* direction of the gradient (toolbar, sidebar rail, panels) */
   --uc-gradient-angle-tab-h: 0deg; /* tabs in the horizontal strip: top to bottom, so side-by-side tabs (and split pairs) get identical gradients and no seam */
   --uc-gradient-angle-tab-v: 270deg;  /* tabs in the vertical rail: left to right, so stacked tabs (and split pairs) get identical gradients and no seam */
 
@@ -349,7 +350,6 @@
   --uc-grad-toolbar: linear-gradient(in oklab var(--uc-gradient-angle), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-chrome), var(--uc-gradient-hi) var(--uc-gradient-amount)) var(--uc-alpha-chrome), transparent), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-chrome), var(--uc-gradient-lo) var(--uc-gradient-amount)) var(--uc-alpha-chrome), transparent));
   --uc-grad-sidebar: linear-gradient(in oklab var(--uc-gradient-angle), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-chrome), var(--uc-gradient-hi) var(--uc-gradient-amount)) var(--uc-alpha-chrome), transparent), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-chrome), var(--uc-gradient-lo) var(--uc-gradient-amount)) var(--uc-alpha-chrome), transparent));
   --uc-grad-hover-tab: linear-gradient(in oklab var(--uc-gradient-angle), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-hover-tab), var(--uc-gradient-hi) var(--uc-gradient-amount)) var(--uc-alpha-tab), transparent), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-hover-tab), var(--uc-gradient-lo) var(--uc-gradient-amount)) var(--uc-alpha-tab), transparent));
-  --uc-grad-panel: linear-gradient(in oklab var(--uc-gradient-angle), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-panel), var(--uc-gradient-hi) var(--uc-gradient-amount)) var(--uc-alpha-popup), transparent), color-mix(in srgb, color-mix(in srgb, var(--uc-gb-panel), var(--uc-gradient-lo) var(--uc-gradient-amount)) var(--uc-alpha-popup), transparent));
 
   /* ---- Sidebar panels in fullscreen (13-sidebar-panel-cover.css; needs sidebarContextMenuHold.uc.js for the leave animation) ----
      History / Bookmarks / Customize slide in from the screen edge they are on and slide back out. Windowed mode and DOM fullscreen
@@ -641,8 +641,8 @@ popupnotification, panel, panelview, panelmultiview, menupopup,
    To use the Accent colour field instead of the Gradient colour: --uc-panel-base: var(--uc-accent-base). To undo: delete this block. */
 :root {
   --uc-panel-base: var(--uc-surface-base);
-																																 
-																											
+
+
   --uc-panel-drift: calc(var(--uc-gradient-amount) * 2);
   --uc-grad-panel: linear-gradient(in oklab var(--uc-gradient-angle), color-mix(in srgb, var(--uc-panel-top) var(--uc-alpha-popup), transparent), color-mix(in srgb, var(--uc-panel-bottom) var(--uc-alpha-popup), transparent));
 }
@@ -652,9 +652,9 @@ popupnotification, panel, panelview, panelmultiview, menupopup,
     --uc-bg-panel: color-mix(in srgb, white, var(--uc-panel-base) var(--uc-gradient-accent));
     --uc-panel-top: color-mix(in srgb, var(--uc-bg-panel), white var(--uc-panel-drift));
     --uc-panel-bottom: var(--uc-bg-panel);
-								  
-								  
-										
+
+
+
   }
 }
 
@@ -663,9 +663,9 @@ popupnotification, panel, panelview, panelmultiview, menupopup,
     --uc-bg-panel: color-mix(in srgb, black, var(--uc-panel-base) var(--uc-gradient-accent));
     --uc-panel-top: var(--uc-bg-panel);
     --uc-panel-bottom: color-mix(in srgb, var(--uc-bg-panel), black var(--uc-panel-drift));
-								 
-								  
-										
+
+
+
   }
 }
 /* Translucent tabs, part 3: the tab glows (hover, selected, idle) were solid colours, so they stayed opaque while the tab fill followed Tab opacity.
