@@ -15,10 +15,6 @@
   overflow: hidden;
 }
 
-#identity-box.extensionPage {
-  max-width: 35px;
-}
-
 #urlbar:not(:hover) #userContext-label {
   display: none;
 }
@@ -166,20 +162,6 @@
   fill-opacity: 1 !important;
   fill: var(--uc-accent-text) !important;
   color: var(--uc-accent-text) !important;
-}
-
-/* Light mode: the badge glyphs on dropdown favicons are dark so they stand out on the light card.
-   Dark mode is untouched. To undo: delete this block. */
-@media (-moz-toolbar-prefers-color-scheme: light), (prefers-color-scheme: light) {
-  /* bookmark star: drawn as a mask, so its colour is the background colour */
-  .urlbarView-row[type="bookmark"] .urlbarView-type-icon {
-    background-color: var(--uc-text) !important;   /* shade-90, near black with the accent's hue; use #000 for pure black */
-  }
-
-  /* history clock / open-tab glyph: drawn as background-image, so it can't be recoloured directly, only darkened */
-  .urlbarView-row:not([type="bookmark"]) .urlbarView-type-icon {
-    filter: brightness(0) !important;
-  }
 }
 
 @media (-moz-toolbar-prefers-color-scheme: dark), (prefers-color-scheme: dark) {
