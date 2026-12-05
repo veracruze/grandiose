@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
+The history from before the first release is in [`docs/CHANGELOG-pre-release.md`](docs/CHANGELOG-pre-release.md).
+
+## [1.0.5]
+### Added
+- `selfCheck.uc.js`: a few seconds after startup it checks that the Firefox internals the theme depends on still exist and logs one `[uc] selfcheck:` line to the Browser Console (Firefox version, checks passed, which failed). It says so when Firefox was updated since the last run. Switch off with `uc.selfcheck.enabled` = false.
+- `tools/check.mjs` and a GitHub Actions workflow (`.github/workflows/check.yml`): every `@import` and relative `url()` resolves with the exact file-name case, CSS comments and braces balance, every script parses, every script is listed in the `userChrome.css` header. The installer is parse-checked on Windows.
+- Bug report issue template that asks for the Firefox version, the `[uc]` Browser Console output and the density / sidebar mode.
+
+### Changed
+- `chrome/CSS/` is now `chrome/css/`, the name `userChrome.css`, `chrome.manifest` and the README already used. This matters on case-sensitive checkouts.
+- `thinking-dots.svg` moved from `chrome/images/` to `chrome/`, where `css/04` loads it from (`../thinking-dots.svg`). Before, a fresh install had no tab throbber.
+- The pre-release changelog moved to `docs/CHANGELOG-pre-release.md` (its license note now says GPLv3).
+- README: Colour source is "User Defined" (was "Accent"), the `css/` listing covers all modules, Troubleshooting points at the selfcheck line.
+- `docs/shadow-dom-dependencies.md`: C1 (`@run-at` is ignored by the loader), C14 / section I (PiP hover-return works through its own cursor poll while click-through is on), C34 (the open Check is resolved), section G (selfcheck first).
+
+### Fixed
+- `SidebarToggles.uc.js`: removed the `@run-at document-start` header line (fx-autoconfig does not parse it); the dark-mode luminosity example comment matches the real 0 / 25 range.
+- `01-tokens.css`: `--uc-grad-panel` was defined twice (the later one always won); two declarations sat on one line.
+- `03-urlbar.css`: removed a dead `#identity-box.extensionPage { max-width: 35px }` rule and a light-mode dropdown glyph block that the rules at the end of the file overrode.
+- `18-firefox-160-fixes.css`, `extensionIcons.uc.js`, `userChrome.css`: comments and header list brought in line with the code (`pipSettings.uc.js` was missing from the list).
+- Removed `chrome/fonts/README.md` (it listed `Poppins Thin.ttf`; the installer and `00-fonts.css` use `Poppins-Thin.ttf`, and the fonts are not bundled).
 
 ## [1.0.4]
 ### Added
@@ -9,7 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Changed
 - New sidebar animations are made to use wall-clock progress instead of summed frame deltas.
-- AltGr button triggering Ctrl on press; triggering a send to tab signal when hovering on a PiP video on keyboard layouts different than US ones. 
+- AltGr button triggering Ctrl on press; triggering a send to tab signal when hovering on a PiP video on keyboard layouts different than US ones.
 
 ### Fixed
 - Chevron/Bottom Buttons on sidebar hiding/revealing properly
@@ -17,12 +38,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [1.0.3]
 ### Added
-- "Accent Colour" colors the second color of the gradient now, if the "Two-colour gradient" setting is on. 
-  - It also dims "Accent Colour" on dark mode and switches icon colors accordingly. Try to pick light theme colors, if you like to switch around light/dark themes.
+- "Accent Colour" colors the second color of the gradient now, if the "Two-colour gradient" setting is on.
+  - In dark mode (Colour source = User Defined) the "Gradient colour" is dimmed; the Accent colour is not. Try to pick light theme colors, if you like to switch around light/dark themes.
 
 - Better handling of luminosity values when switching from light theme mode to dark theme, vice versa. Before it was a -100 Lum. flat; now it looks how high your luminosity is in a scale of
   240 to 0 and decides how high should your dark theme Lum. should be in a scale of 0- 25.
-- A way to disable OS level window sizing and click events on PiP videos via "PiP mouse" setting inside "Customize Sidebar" panel for true unobstructed video viewing experience. 
+- A way to disable OS level window sizing and click events on PiP videos via "PiP mouse" setting inside "Customize Sidebar" panel for true unobstructed video viewing experience.
 - Urlbar debug for scripts, one esc press to close the urlbar, better focus detection, more triggers to redraw selection.
 
 ### Changed
@@ -47,10 +68,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [1.0.1]
 ### Added
-- Default settings for someone installing on a fresh install. 
+- Default settings for someone installing on a fresh install.
   - Setting the transparent background png as default.
   - A better Toolbar Button placement on install. Cleaned clutter.
-  
+
 ### Fixed
 - Favicon clipping outside of the tab, while tab close animation plays. (Horizontal Tabs).
 - Hamburger button alignment.
