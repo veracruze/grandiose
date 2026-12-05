@@ -23,11 +23,7 @@
   view-transition-name: none !important;
 }
 
-/* Backstop: if Firefox names the elements some other way, make the groups end instantly.
-   FIXED: this comment used to end with "/" instead of "*​/", so it never closed here. The first "*​/"
-   the parser found was the one closing the NEW B header, which swallowed this block AND all of NEW A.
-   The empty () on group / image-pair / old were also invalid selectors, and one invalid selector in a
-   comma list drops the whole rule. Both problems are corrected: "*​/" terminators and (*) arguments. */
+/* Backstop: if Firefox names the elements some other way, make the groups end instantly while a panel is open. */
 :root[uc-panel-open]::view-transition-group(*),
 :root[uc-panel-open]::view-transition-image-pair(*),
 :root[uc-panel-open]::view-transition-old(*),
@@ -41,9 +37,7 @@
    old frame over the live one. Ending it at once also clears SidebarController._activeViewTransition,
    which otherwise makes onMouseEnter / onMouseLeave drop hover events for the whole duration
    (400 ms by default). Kept in its own rule: an unsupported selector drops only this rule.
-   Delete this block to get Firefox's own crossfade back.
-   NOTE: this block was inert before the comment fix. It is now live. If the slide looks worse with
-   it active, delete both NEW A rules below and nothing else changes. */
+   Delete this block to get Firefox's own crossfade back. */
 :root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-group(*),
 :root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-image-pair(*),
 :root[uc-push-managed][sidebar-expand-on-hover]:active-view-transition-type(expand-on-hover)::view-transition-old(*),
