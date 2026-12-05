@@ -1,18 +1,18 @@
 // ==UserScript==
 // @name           SidebarToggles.uc.js
-// @description    Adds Color Scheme, Selection colour, Density and Overlay mode switches, an Expand-on-hover delay field, and the look tunables
+// @description    Adds Color Scheme, Selection colour, Density and Overlay mode switches, an Expand-on-hover delay slider, and the look tunables
 //                 (Gradient amount, Gradient angle, Gradient colour, Glow strength, Accent colour, Accent opacity) and the background group (Background image, Image dimming, Surface opacity,
 //                 Tab opacity, Popup opacity) to the Customize sidebar panel (Event-Driven).
+//                 The controls are grouped under headlines (see GROUPS below) and every numeric setting is a slider with a live value readout.
 //                 The look tunables are stored in prefs (uc.gradient.amount, uc.glow.strength, uc.accent.override) and applied as CSS variables
 //                 on the window (see "Appearance tunables" below), live and in every open window.
 //                 With no Background image chosen, --uc-bg-image points at chrome/1px-transparent.png (installed by install.ps1).
 // @include        main
-// @run-at         document-start
 // ==/UserScript==
 
 (() => {
-  // PANEL ORDER: the order of the entries in PREFS below no longer matters. Edit PANEL_ORDER (right under PREFS) instead:
-  // it lists the panel top-to-bottom. Any PREFS entry missing from PANEL_ORDER is appended at the bottom.
+  // PANEL LAYOUT: the order of the entries in PREFS below no longer matters. Edit GROUPS (right under PREFS) instead:
+  // it lists the headlines top-to-bottom and, under each, the controls. Any PREFS entry missing from GROUPS is appended at the bottom under "Other".
   const PREFS = {
     pipmouse: {
       id: "uc.pip.mouse",
@@ -66,7 +66,7 @@
       max: 90,
       defaultValue: 40
     },
-	imageopacity: {
+    imageopacity: {
       id: "uc.background.image.opacity",
       fsId: "uc-imageopacity-fieldset",
       label: "Image opacity (%)",
@@ -161,7 +161,8 @@
       label: "Expand on hover delay (ms)",
       type: "number",
       min: 0,
-      max: 5000
+      max: 5000,
+      step: 50          // slider granularity; every other slider uses 1
     },
     overlay: {
       id: "uc.fullscreen.overlay-mode",
@@ -191,7 +192,7 @@
       options: [[0, "Dark"], [1, "Light"], [2, "System"], [3, "Browser"]]
     },
     // Same control and same pref as about:addons > Themes > Light / Dark / Device (aboutaddons-themes-mode):
-    //   Light = 0, Dark = 1, Device = pref has NO user value (about:addons clears it). Defined last = shown first.
+    //   Light = 0, Dark = 1, Device = pref has NO user value (about:addons clears it).
     themeMode: {
       id: "ui.systemUsesDarkTheme",
       fsId: "uc-thememode-fieldset",
@@ -211,40 +212,36 @@
     }
   };
 
-  // Panel order, TOP to BOTTOM. Reorder this list freely; keys are the names used in PREFS above.
-  const PANEL_ORDER = [
-    "pipmouse",
-    "pipopacity",
-    "themeMode",
-    "color",
-    "selection",
-    "density",
-    "overlay",
-    "hoverDelay",
-    "themecolors",
-    "accent",
-    "gradcolor",
-    "gradtwo",
-    "gradaccent",
-    "gradient",
-    "gradangle",
-    "glow",
-    "bgimage",
-    "imageopacity",
-    "dim",
-    "surface",
-    "tab",
-    "popup"
+  // PANEL LAYOUT, TOP to BOTTOM. Each group becomes one headline with its controls below it.
+  // Reorder groups or move keys between them freely; keys are the names used in PREFS above.
+  const GROUPS = [
+    { id: "pip",          title: "Picture-in-Picture",  keys: ["pipmouse", "pipopacity"] },
+    { id: "appearance",   title: "Appearance",          keys: ["themeMode", "color", "selection", "density"] },
+    { id: "sidebar",      title: "Sidebar behaviour",   keys: ["overlay", "hoverDelay"] },
+    { id: "colours",      title: "Colours",             keys: ["themecolors", "accent", "gradcolor"] },
+    { id: "gradient",     title: "Gradient & glow",     keys: ["gradtwo", "gradaccent", "gradient", "gradangle", "glow"] },
+    { id: "background",   title: "Background image",    keys: ["bgimage", "imageopacity", "dim"] },
+    { id: "translucency", title: "Translucency",        keys: ["surface", "tab", "popup"] },
   ];
 
-  // Every control is inserted directly after the anchor, so each new one lands ABOVE the previous.
-  // To get PANEL_ORDER top-to-bottom we therefore inject in reverse. Unlisted PREFS keys go last (bottom).
-  const injectionOrder = () => {
-    const listed = PANEL_ORDER.filter((k) => k in PREFS);
-    const unlisted = Object.keys(PREFS).filter((k) => !listed.includes(k));
-    if (unlisted.length) console.warn("[uc-sidebar-toggles] not in PANEL_ORDER (placed last):", unlisted);
-    return listed.concat(unlisted).reverse();
+  // Flat, top-to-bottom list of what the panel shows: { group } (a headline) or { key } (a control).
+  // PREFS keys that are in no group go last, under an "Other" headline.
+  const panelEntries = () => {
+    const listed = new Set(GROUPS.flatMap((g) => g.keys.filter((k) => k in PREFS)));
+    const unlisted = Object.keys(PREFS).filter((k) => !listed.has(k));
+    const groups = unlisted.length ? GROUPS.concat({ id: "other", title: "Other", keys: unlisted }) : GROUPS;
+    if (unlisted.length) console.warn("[uc-sidebar-toggles] not in GROUPS (placed under 'Other'):", unlisted);
+    const out = [];
+    for (const g of groups) {
+      out.push({ group: g });
+      for (const k of g.keys) if (k in PREFS) out.push({ key: k });
+    }
+    return out;
   };
+
+  // Every node is inserted directly after the anchor, so each new one lands ABOVE the previous.
+  // To get the layout top-to-bottom we therefore inject in reverse.
+  const injectionOrder = () => panelEntries().reverse();
 
   try {
     Services.prefs.getDefaultBranch("").setIntPref(PREFS.color.id, 3);
@@ -337,7 +334,7 @@
   // (Lum ~120) to black and barely dimmed light ones (Lum 200+). Now the input luminosity 0..240 is spread linearly over
   // DARK_LUM_MIN..DARK_LUM_MAX (hue and saturation untouched), so every colour ends up in a usable dark range and keeps its order
   // (lighter stays lighter). Scale = the Windows colour picker's Lum field (0-240).
-  // Examples with 30 / 80:  Lum 0 -> 30,  120 -> 55,  200 -> 72,  240 -> 80.
+  // Examples with the current 0 / 25:  Lum 0 -> 0,  120 -> 12.5,  200 -> 21,  240 -> 25.
   // Too bright in dark mode: lower DARK_LUM_MAX. Too dull / too close to black: raise DARK_LUM_MIN.
   const DARK_LUM_MIN = 0;
   const DARK_LUM_MAX = 25;
@@ -407,8 +404,7 @@
       } catch (e) {}
     }
 
-    // 2. Use the new DevTools API (Firefox 160 compatible)
-    // 2. Use the DevTools API via a standard async function
+    // 2. Use the DevTools API via a standard async function (Firefox 160 compatible)
     const runDevTools = async () => {
       try {
         const { require } = ChromeUtils.importESModule("resource://devtools/shared/loader/Loader.sys.mjs");
@@ -461,7 +457,7 @@
             await new Promise(r => setTimeout(r, 100));
             const colorText = readClipboardText();
             const rgb = parseClipboardColor(colorText);
-            
+
             if (rgb) {
               onPick(hex(rgb));
             } else if (colorText && /^#[0-9a-f]{3,8}$/i.test(colorText)) {
@@ -470,7 +466,7 @@
               log("eyedropper: Could not parse picked color from clipboard.", colorText);
             }
           }
-          
+
           // Restore the original clipboard contents
           restoreClipboard(oldClipboard);
 
@@ -485,7 +481,7 @@
 
     runDevTools();
   }
-  
+
   function readableOn(rgb) {
     const lin = (v) => {
       v /= 255;
@@ -886,23 +882,80 @@
     btn.setAttribute("aria-pressed", String(selected));
   }
 
-  function styleInput(input) {
-    Object.assign(input.style, {
-      width: "7em",
-      padding: "6px 8px",
-      border: "1px solid color-mix(in srgb, currentColor 25%, transparent)",
-      borderRadius: "6px",
-      font: "inherit",
-      background: "color-mix(in srgb, currentColor 8%, transparent)",
-      color: "inherit",
-    });
-  }
-
   const defaultNumber = (config) => {
     if (config.defaultValue !== undefined) return config.defaultValue;
     try { return Services.prefs.getDefaultBranch("").getIntPref(config.id, 0); }
     catch (e) { return 0; }
   };
+
+  // ---- Headlines and sliders ----
+  const GROUP_ID_PREFIX = "uc-group-";
+
+  // "Gradient angle (°)" -> { text: "Gradient angle", unit: "°" }. The unit moves to the slider's value readout.
+  function splitLabel(label) {
+    const m = String(label).match(/^(.*?)\s*\((%|°|ms)\)$/);
+    return m ? { text: m[1], unit: m[2] === "ms" ? " ms" : m[2] } : { text: String(label), unit: "" };
+  }
+
+  // The headline above a group of controls. A plain element (not a moz-fieldset) so it is not boxed like a setting.
+  function headerEl(doc, group) {
+    const el = doc.createElement("div");
+    el.id = GROUP_ID_PREFIX + group.id;
+    el.className = "uc-group-header";
+    el.setAttribute("role", "heading");
+    el.setAttribute("aria-level", "3");
+    el.textContent = group.title;
+    Object.assign(el.style, {
+      margin: "22px 0 0",
+      padding: "0 0 6px",
+      fontSize: "0.8em",
+      fontWeight: "700",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      opacity: "0.8",
+      borderBottom: "1px solid color-mix(in srgb, currentColor 20%, transparent)",
+    });
+    return el;
+  }
+
+  // Slider + live readout. `commit(value)` writes the pref; it runs once per frame while dragging and once more on release.
+  // Returns { wrap, input }. The readout is the .uc-slider-value span next to the input (see setSliderValue).
+  function makeSlider(doc, { cls, min, max, step = 1, unit = "", title = "", commit }) {
+    const wrap = doc.createElement("div");
+    Object.assign(wrap.style, { display: "flex", alignItems: "center", gap: "8px", flex: "1", minWidth: "0" });
+
+    const input = doc.createElement("input");
+    input.type = "range";
+    input.className = cls;
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    if (title) { input.title = title; input.setAttribute("aria-label", title); }
+    Object.assign(input.style, { flex: "1", minWidth: "0", margin: "0", cursor: "pointer", accentColor: panelAccent().bg });
+
+    const out = doc.createElement("span");
+    out.className = "uc-slider-value";
+    out.dataset.unit = unit;
+    Object.assign(out.style, { minWidth: "4.2em", textAlign: "end", fontVariantNumeric: "tabular-nums", opacity: "0.85" });
+
+    let raf = 0;
+    input.addEventListener("input", () => {
+      out.textContent = input.value + unit;
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => { raf = 0; commit(Number(input.value)); });
+    });
+    input.addEventListener("change", () => commit(Number(input.value)));
+
+    wrap.append(input, out);
+    return { wrap, input };
+  }
+
+  // Moves a slider (and its readout) to `v` without firing events.
+  function setSliderValue(input, v) {
+    input.value = String(v);
+    const out = input.parentNode && input.parentNode.querySelector(".uc-slider-value");
+    if (out) out.textContent = input.value + (out.dataset.unit || "");
+  }
 
   function chooseImage() {
     try {
@@ -939,6 +992,9 @@
 
   function syncSwitches() {
     if (!currentRoot) return;
+    // Sliders follow the accent
+    const accentBg = panelAccent().bg;
+    for (const s of currentRoot.querySelectorAll('input[type="range"]')) s.style.accentColor = accentBg;
     // While the Firefox theme supplies the colours, the Accent and Gradient colour fields are inert (dimmed)
     const themeOn = !!themeColorsActive();
     for (const c of [PREFS.accent, PREFS.gradcolor]) {
@@ -963,7 +1019,7 @@
         if (config.opacityPref) {
           const opInput = currentRoot.querySelector(`.${config.fsId}-opacity-input`);
           if (opInput && opInput.getRootNode().activeElement !== opInput) {
-            opInput.value = String(Services.prefs.getIntPref(config.opacityPref.id, config.opacityPref.defaultValue));
+            setSliderValue(opInput, Services.prefs.getIntPref(config.opacityPref.id, config.opacityPref.defaultValue));
           }
         }
         continue;
@@ -979,7 +1035,7 @@
           const val = (config === PREFS.dim && isDarkMode())
             ? 50
             : Services.prefs.getIntPref(config.id, defaultNumber(config));
-          input.value = String(val);
+          setSliderValue(input, val);
         }
         continue;
       }
@@ -1001,186 +1057,185 @@
   }
 
   // Controls that are ALREADY in the panel are never rebuilt, so they would keep their old position forever.
-  // This moves them into the current PANEL_ORDER instead (listeners and state are kept; nodes are only moved).
-  function reorderControls(root) {
+  // This moves them (and their headlines) into the current GROUPS layout instead (listeners and state are kept; nodes are only moved).
+  function reorderControls(doc, root) {
     const anchor = root.querySelector("#position")?.closest("moz-fieldset");
     const scroller = root.querySelector(".sidebar-panel-scrollable-content");
     if (!anchor && !scroller) return;
-    for (const key of injectionOrder()) {
-      const fs = root.querySelector(`#${PREFS[key].fsId}`);
-      if (!fs) continue;
-      if (anchor) anchor.insertAdjacentElement("afterend", fs);
-      else scroller.prepend(fs);
+    for (const entry of injectionOrder()) {
+      const node = entry.group
+        ? (root.querySelector("#" + GROUP_ID_PREFIX + entry.group.id) || headerEl(doc, entry.group))
+        : root.querySelector(`#${PREFS[entry.key].fsId}`);
+      if (!node) continue;
+      if (anchor) anchor.insertAdjacentElement("afterend", node);
+      else scroller.prepend(node);
     }
-    log("controls already present, reordered to:", PANEL_ORDER.join(", "));
+    log("controls already present, reordered to:", GROUPS.map((g) => g.title).join(" | "));
+  }
+
+  // Builds the moz-fieldset for one PREFS entry: a colour picker, image chooser, slider or button row.
+  function buildControl(doc, key) {
+    const config = PREFS[key];
+    const { text: labelText, unit } = splitLabel(config.label);
+    const fs = doc.createElement("moz-fieldset");
+    fs.id = config.fsId;
+    fs.className = "customize-group medium-top-margin";
+    fs.setAttribute("label", labelText);
+
+    const row = doc.createElement("div");
+    Object.assign(row.style, { display: "flex", alignItems: "center", gap: "6px", marginTop: "4px" });
+
+    if (config.type === "color") {
+      const input = doc.createElement("input");
+      input.type = "color";
+      input.className = `${config.fsId}-input`;
+      Object.assign(input.style, {
+        width: "3.5em",
+        height: "2em",
+        padding: "0 2px",
+        border: "1px solid color-mix(in srgb, currentColor 25%, transparent)",
+        borderRadius: "6px",
+        background: "transparent",
+        cursor: "pointer",
+      });
+      input.addEventListener("change", () => Services.prefs.setStringPref(config.id, input.value));
+
+      const reset = doc.createElement("button");
+      reset.textContent = config.resetLabel || "System";
+      styleButton(reset, false);
+      reset.style.flex = "none";
+      reset.addEventListener("click", () => {
+        Services.prefs.clearUserPref(config.id);
+        syncSwitches();
+      });
+
+      const pick = doc.createElement("button");
+      pick.textContent = "Pick";
+      pick.title = "Eyedropper: click any pixel on screen (Esc to cancel)";
+      styleButton(pick, false);
+      pick.style.flex = "none";
+      pick.addEventListener("click", () => {
+        startEyedropper((color) => Services.prefs.setStringPref(config.id, color));
+      });
+
+      row.append(input, pick, reset);
+      fs.appendChild(row);
+
+      if (config.opacityPref) {
+        const op = config.opacityPref;
+        const opRow = doc.createElement("div");
+        Object.assign(opRow.style, { display: "flex", alignItems: "center", gap: "6px", marginTop: "6px" });
+
+        const caption = doc.createElement("span");
+        caption.textContent = "Opacity";
+        Object.assign(caption.style, { flex: "none", opacity: "0.8" });
+
+        const { wrap, input: opInput } = makeSlider(doc, {
+          cls: `${config.fsId}-opacity-input`,
+          min: op.min, max: op.max, unit: "%", title: splitLabel(op.label).text,
+          commit: (v) => Services.prefs.setIntPref(op.id, Math.min(op.max, Math.max(op.min, v))),
+        });
+
+        const opReset = doc.createElement("button");
+        opReset.textContent = "Solid";
+        styleButton(opReset, false);
+        opReset.style.flex = "none";
+        opReset.addEventListener("click", () => {
+          Services.prefs.clearUserPref(op.id);
+          syncSwitches();
+        });
+
+        opRow.append(caption, wrap, opReset);
+        fs.appendChild(opRow);
+      }
+      return fs;
+    }
+
+    if (config.type === "image") {
+      const name = doc.createElement("span");
+      name.className = `${config.fsId}-name`;
+      Object.assign(name.style, { flex: "1", minWidth: "0", alignSelf: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: "0.8" });
+      const choose = doc.createElement("button");
+      choose.textContent = "Choose\u2026";
+      styleButton(choose, false);
+      choose.style.flex = "none";
+      choose.addEventListener("click", () => chooseImage());
+      const clear = doc.createElement("button");
+      clear.textContent = "Clear";
+      styleButton(clear, false);
+      clear.style.flex = "none";
+      clear.addEventListener("click", () => {
+        Services.prefs.clearUserPref(config.id);
+        syncSwitches();
+      });
+      row.append(name, choose, clear);
+      fs.appendChild(row);
+      return fs;
+    }
+
+    if (config.type === "number") {
+      const { wrap, input } = makeSlider(doc, {
+        cls: `${config.fsId}-input`,
+        min: config.min, max: config.max, step: config.step || 1, unit,
+        title: labelText,
+        commit: (v) => Services.prefs.setIntPref(config.id, Math.min(config.max, Math.max(config.min, v))),
+      });
+      const reset = doc.createElement("button");
+      reset.textContent = "Reset";
+      styleButton(reset, false);
+      reset.style.flex = "none";
+      reset.addEventListener("click", () => {
+        Services.prefs.clearUserPref(config.id);
+        syncSwitches();
+      });
+      row.append(wrap, reset);
+      fs.appendChild(row);
+      return fs;
+    }
+
+    for (const [value, label] of config.options) {
+      const btn = doc.createElement("button");
+      btn.className = `${config.fsId}-btn`;
+      btn.dataset.value = String(value);
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        if (config.apply) config.apply(value);
+        else Services.prefs.setIntPref(config.id, value);
+        // Setting a pref to its current value fires no observer; re-apply explicitly so the window + panel
+        // variables are rebuilt, not just the swatches.
+        refreshAll();
+      });
+      row.appendChild(btn);
+    }
+    fs.appendChild(row);
+    return fs;
   }
 
   function injectControls(doc, root) {
     if (root.querySelector(`#${PREFS.density.fsId}`)) {
-      reorderControls(root);
-      return;
+      if (root.querySelector("#" + GROUP_ID_PREFIX + GROUPS[0].id)) {
+        reorderControls(doc, root);
+        return;
+      }
+      // Controls from an older version of this script (text boxes, no headlines): remove them and rebuild.
+      for (const key in PREFS) root.querySelector(`#${PREFS[key].fsId}`)?.remove();
     }
 
     const anchor = root.querySelector("#position")?.closest("moz-fieldset");
     const scroller = root.querySelector(".sidebar-panel-scrollable-content");
     if (!anchor && !scroller) return;
 
-    for (const key of injectionOrder()) {
-      const config = PREFS[key];
-      const fs = doc.createElement("moz-fieldset");
-      fs.id = config.fsId;
-      fs.className = "customize-group medium-top-margin";
-      fs.setAttribute("label", config.label);
-
-      const row = doc.createElement("div");
-      Object.assign(row.style, { display: "flex", gap: "6px", marginTop: "4px" });
-
-      if (config.type === "color") {
-        const input = doc.createElement("input");
-        input.type = "color";
-        input.className = `${config.fsId}-input`;
-        Object.assign(input.style, {
-          width: "3.5em",
-          height: "2em",
-          padding: "0 2px",
-          border: "1px solid color-mix(in srgb, currentColor 25%, transparent)",
-          borderRadius: "6px",
-          background: "transparent",
-          cursor: "pointer",
-        });
-        input.addEventListener("change", () => Services.prefs.setStringPref(config.id, input.value));
-
-        const reset = doc.createElement("button");
-        reset.textContent = config.resetLabel || "System";
-        styleButton(reset, false);
-        reset.style.flex = "none";
-        reset.addEventListener("click", () => {
-          Services.prefs.clearUserPref(config.id);
-          syncSwitches();
-        });
-
-        const pick = doc.createElement("button");
-        pick.textContent = "Pick";
-        pick.title = "Eyedropper: click any pixel on screen (Esc to cancel)";
-        styleButton(pick, false);
-        pick.style.flex = "none";
-        pick.addEventListener("click", () => {
-          startEyedropper((color) => Services.prefs.setStringPref(config.id, color));
-        });
-
-        row.append(input, pick, reset);
-        fs.appendChild(row);
-
-        if (config.opacityPref) {
-          const opRow = doc.createElement("div");
-          Object.assign(opRow.style, { display: "flex", gap: "6px", marginTop: "6px" });
-
-          const opInput = doc.createElement("input");
-          opInput.type = "text";
-          opInput.inputMode = "numeric";
-          opInput.className = `${config.fsId}-opacity-input`;
-          opInput.title = config.opacityPref.label;
-          styleInput(opInput);
-          opInput.addEventListener("change", () => {
-            let v = parseInt(opInput.value, 10);
-            if (Number.isNaN(v)) v = Services.prefs.getIntPref(config.opacityPref.id, config.opacityPref.defaultValue);
-            v = Math.min(config.opacityPref.max, Math.max(config.opacityPref.min, v));
-            opInput.value = String(v);
-            Services.prefs.setIntPref(config.opacityPref.id, v);
-          });
-
-          const opReset = doc.createElement("button");
-          opReset.textContent = "Solid";
-          styleButton(opReset, false);
-          opReset.style.flex = "none";
-          opReset.addEventListener("click", () => {
-            Services.prefs.clearUserPref(config.opacityPref.id);
-            syncSwitches();
-          });
-
-          opRow.append(opInput, opReset);
-          fs.appendChild(opRow);
-        }
-
-        if (anchor) anchor.insertAdjacentElement("afterend", fs);
-        else scroller.prepend(fs);
-        continue;
-      }
-
-      if (config.type === "image") {
-        const name = doc.createElement("span");
-        name.className = `${config.fsId}-name`;
-        Object.assign(name.style, { flex: "1", minWidth: "0", alignSelf: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: "0.8" });
-        const choose = doc.createElement("button");
-        choose.textContent = "Choose\u2026";
-        styleButton(choose, false);
-        choose.style.flex = "none";
-        choose.addEventListener("click", () => chooseImage());
-        const clear = doc.createElement("button");
-        clear.textContent = "Clear";
-        styleButton(clear, false);
-        clear.style.flex = "none";
-        clear.addEventListener("click", () => {
-          Services.prefs.clearUserPref(config.id);
-          syncSwitches();
-        });
-        row.append(name, choose, clear);
-        fs.appendChild(row);
-        if (anchor) anchor.insertAdjacentElement("afterend", fs);
-        else scroller.prepend(fs);
-        continue;
-      }
-
-      if (config.type === "number") {
-        const input = doc.createElement("input");
-        input.type = "text";
-        input.inputMode = "numeric";
-        input.className = `${config.fsId}-input`;
-        styleInput(input);
-        input.addEventListener("change", () => {
-          let v = parseInt(input.value, 10);
-          if (Number.isNaN(v)) v = Services.prefs.getIntPref(config.id, defaultNumber(config));
-          v = Math.min(config.max, Math.max(config.min, v));
-          input.value = String(v);
-          Services.prefs.setIntPref(config.id, v);
-        });
-        const reset = doc.createElement("button");
-        reset.textContent = "Reset";
-        styleButton(reset, false);
-        reset.style.flex = "none";
-        reset.addEventListener("click", () => {
-          Services.prefs.clearUserPref(config.id);
-          syncSwitches();
-        });
-        row.append(input, reset);
-        fs.appendChild(row);
-        if (anchor) anchor.insertAdjacentElement("afterend", fs);
-        else scroller.prepend(fs);
-        continue;
-      }
-
-      for (const [value, label] of config.options) {
-        const btn = doc.createElement("button");
-        btn.className = `${config.fsId}-btn`;
-        btn.dataset.value = String(value);
-        btn.textContent = label;
-        btn.addEventListener("click", () => {
-          if (config.apply) config.apply(value);
-          else Services.prefs.setIntPref(config.id, value);
-          // Setting a pref to its current value fires no observer; re-apply explicitly so the window + panel
-          // variables are rebuilt, not just the swatches.
-          refreshAll();
-        });
-        row.appendChild(btn);
-      }
-      fs.appendChild(row);
-      if (anchor) anchor.insertAdjacentElement("afterend", fs);
-      else scroller.prepend(fs);
+    const place = (node) => {
+      if (anchor) anchor.insertAdjacentElement("afterend", node);
+      else scroller.prepend(node);
+    };
+    for (const entry of injectionOrder()) {
+      place(entry.group ? headerEl(doc, entry.group) : buildControl(doc, entry.key));
     }
 
     currentRoot = root;
     syncSwitches();
-    log("controls injected, PANEL_ORDER:", PANEL_ORDER.join(", "));
+    log("controls injected:", GROUPS.map((g) => g.title).join(" | "));
   }
 
   const getSidebarBrowser = () => window.SidebarController?.browser ?? document.getElementById("sidebar");
@@ -1299,7 +1354,7 @@
   // chrome document is created, from THIS window's JS context. We write the appearance
   // vars onto the new document's :root before first paint, then the new window's own
   // script instance runs and re-applies (idempotent). The first window is handled by
-  // applyAppearance() at init plus @run-at document-start where the loader supports it.
+  // applyAppearance() at init (fx-autoconfig does not parse @run-at, so there is no earlier hook for the first window).
 
   function isBrowserChromeDocument(doc) {
     const el = doc?.documentElement;
