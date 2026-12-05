@@ -8,7 +8,7 @@
    The Compact favicon and "+" offsets (--uc-rail-pad-start, --uc-newtab-nudge) are in the Compact block of 07-split-glows-density.css.
    Tunables: --uc-tile-w, --uc-tile-slot, --uc-tile-h-<state>, --uc-tile-extra-w, --uc-icon-nudge (all set below, per density).
    Imported after 13, which holds only the sidebar panel rules; the tile rules, the width transition and the expanded width are all here.
-																					 
+
    The tile GROWS and SHRINKS with the rail: width is transitioned over --uc-sidebar-anim (declared in the rule that matches in every state).
    To undo: delete this file and its @import line. */
 
