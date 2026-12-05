@@ -226,7 +226,7 @@
   mask-image: radial-gradient(
     circle,
     black var(--favicon-radius),
-    rgba(0, 0, 0, 0.45) calc(var(--favicon-radius) + 1px),
+    rgba(0, 0, 0, 0.75) calc(var(--favicon-radius) + 1px),
     transparent var(--favicon-fade-end)
   ) !important;
   width: var(--uc-icon-size) !important;
