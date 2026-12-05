@@ -35,6 +35,8 @@
      forceSchemePerSite.uc.js      per-site forced light/dark color scheme (tab context menu, Ctrl+Alt+L (light) and Ctrl+Alt+D (dark))
      extensionIcons.uc.js          sharpest icon from the extension's own package for moz-extension:// tabs
      pipControl.uc.js              Ctrl + hover over a tab opens it in Picture-in-Picture; Ctrl + hover over the PiP window returns the video to the tab
+     pipSettings.uc.js             Customize-panel PiP settings: PiP mouse (click-through, Right Alt toggles) and PiP opacity (Windows)
+     selfCheck.uc.js               after startup logs one "[uc] selfcheck:" line saying whether the Firefox internals the theme needs are still there
      ExtensionToggles.uc.js        rail button and » menu entry that open a panel with an on/off switch for every installed extension (AddonManager)
      FaviconUpgrader.uc.js         replaces a site's small tab icon with the best one it offers, as a sharp PNG; per-site choice in the tab context menu ("Change favicon…")
  
