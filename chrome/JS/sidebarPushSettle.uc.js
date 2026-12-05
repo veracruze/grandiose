@@ -684,7 +684,10 @@
   // FIXED: Lit can replace sidebar-main without any of the watched attributes changing, which used to
   // leave observeExpanded() attached to a detached tree. Direct children of the container is where
   // sidebar-main lives, so a childList watch there catches the swap cheaply.
-  const railChildObserver = new MutationObserver(() => { observeExpanded(); markTabChain(); });
+  const railChildObserver = new MutationObserver(() => {
+    observeExpanded();
+    if (owned) markTabChain();   // only while we own the geometry (disownGeometry removes the marks)
+  });
   function watchRailChildren() {
     railChildObserver.disconnect();
     const r = rail();
