@@ -5,7 +5,7 @@
 // @include        main
 // ==/UserScript==
 //
-// Companion to Favicon Upgrader. A WebExtension can't do this part itself: content scripts never run
+// Companion to FaviconUpgrader.uc.js (the script that replaced the Favicon Upgrader extension). A WebExtension can't do this part itself: content scripts never run
 // on moz-extension:// pages and there is no API to set a tab's icon. Privileged browser code can.
 //
 // Firefox-internal hooks used (all guarded; if one is missing the script logs one warning and stops):
