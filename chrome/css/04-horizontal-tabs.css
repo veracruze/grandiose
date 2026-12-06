@@ -221,14 +221,8 @@
 }
 
 .tab-icon-image {
-  border-radius: 9px !important;
+  border-radius: 4px !important;
   overflow: hidden !important;
-  mask-image: radial-gradient(
-    circle,
-    black var(--favicon-radius),
-    rgba(0, 0, 0, 0.75) calc(var(--favicon-radius) + 1px),
-    transparent var(--favicon-fade-end)
-  ) !important;
   width: var(--uc-icon-size) !important;
   height: var(--uc-icon-size) !important;
   transform: none !important;
