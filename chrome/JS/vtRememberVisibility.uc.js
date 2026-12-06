@@ -1,3 +1,9 @@
+// ==UserScript==
+// @name           vtRememberVisibility.uc.js
+// @description    Remembers the sidebar visibility setting (Show sidebar / Hide tabs and sidebar / Expand on hover) across turning vertical tabs off and on, and across restarts, in the pref uc.sidebar.savedVisibility.
+// @include        main
+// ==/UserScript==
+
 // Remembers the sidebar visibility setting ("Show sidebar", "Hide tabs and sidebar",
 // "Expand on hover") across turning vertical tabs off and on, and across restarts.
 //
@@ -8,6 +14,9 @@
 //
 // The copy lives in the pref uc.sidebar.savedVisibility (delete it in about:config to forget).
 (function () {
+  if (window.__ucVtRememberVisibility) return; // one instance per window
+  window.__ucVtRememberVisibility = true;
+
   const VT = "sidebar.verticalTabs";
   const VIS = "sidebar.visibility";
   const SAVED = "uc.sidebar.savedVisibility";

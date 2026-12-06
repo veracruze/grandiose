@@ -1,3 +1,9 @@
+// ==UserScript==
+// @name           sidebarCollapseRail.uc.js
+// @description    Hide-sidebar mode: clears the stale expanded flag so the rail goes straight to its narrow form, and re-shows the narrow rail at startup once the sidebar is ready.
+// @include        main
+// ==/UserScript==
+
 // When "Hide tabs and sidebar" is turned on, the rail can keep the "expanded" flag it had
 // before, so it stays at its wide layout (about 184px, icons in a row) until the Customize
 // panel is closed. This clears that flag so the rail goes straight to its narrow form.
@@ -11,6 +17,9 @@
 // (Auto-reveal-on-edge-hover and the "Keep sidebar visible" pref live in sidebarAutoHide.uc.js — that
 // script owns the reveal/keep-visible behaviour, this one stays small and mode-focused.)
 (function () {
+  if (window.__ucSidebarCollapseRail) return; // one instance per window
+  window.__ucSidebarCollapseRail = true;
+
   // SidebarController._state (launcherVisible / launcherExpanded), updateToolbarButton and <sidebar-main>.expanded are Firefox-internal and
   // can change in an update. They are checked before use: if one is gone, that part quietly stops and ONE warning line is logged.
   const TAG = "sidebarCollapseRail";
