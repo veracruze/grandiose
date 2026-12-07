@@ -429,6 +429,54 @@
   color: var(--uc-text);
 }
 
+/* ==========================================================================
+   NARROW WINDOW (vertical tabs): the floating bar and the status feed no longer share the bottom edge
+   ==========================================================================
+   Wide window: the urlbar hangs at the bottom LEFT and the feed at the bottom RIGHT (rules above), mirror images of each other.
+   When the window is narrow they would run into each other, so below the breakpoint BOTH are centred on the PAGE and the feed
+   sits directly on top of the urlbar (feed bottom edge = urlbar top edge + gap), same width, lines centred.
+   [uc-narrow] on :root comes from JS/horizontalTabOverflow.uc.js (CONFIG.narrowPx, window.innerWidth <= 1700 by default). It is a
+   script attribute on purpose: a @media query cannot read a variable, so a CSS breakpoint would be a second copy of the number.
+   Without the script nothing here matches and the wide layout stays.
+   "The page's centre" = the window minus the collapsed rail strip (--uc-rail-collapsed, 40 / 50 / 60 by density): half of the strip
+   is added on a left rail, taken off on a right rail. The rail's side: the feed reads its own [uc-end] (statusJson reads it from
+   #sidebar-container), the urlbar can only reach the root attribute, which Firefox 160 sometimes leaves stale after "Move sidebar
+   to the right" in a running session (see docs C7): if the bar sits half a strip off after that, it settles on the next restart.
+   Only left / width / bottom / align-items change, no transform, so nothing animates and there is no layout thrash on resize.
+   To undo: delete this block. */
+:root#main-window[uc-vertical][uc-narrow] {
+  --uc-page-cx: calc(50% + var(--uc-rail-collapsed) / 2);
+  --uc-narrow-w: min(var(--uc-urlbar-width), calc(100vw - var(--uc-rail-collapsed) - 2 * var(--uc-urlbar-gap)));
+}
+
+:root#main-window[uc-vertical][uc-narrow][sidebar-positionend] {
+  --uc-page-cx: calc(50% - var(--uc-rail-collapsed) / 2);
+}
+
+/* the urlbar: centred on the page, never wider than the page minus a gap on each side */
+:root#main-window[uc-vertical][uc-narrow] #nav-bar #urlbar-container {
+  left: calc(var(--uc-page-cx) - var(--uc-narrow-w) / 2) !important;
+  width: var(--uc-narrow-w) !important;
+  max-width: var(--uc-narrow-w) !important;
+}
+
+/* the feed: same box, lifted on top of the urlbar (urlbar bottom offset + its height + the feed's own line gap + a hair of air) */
+:root#main-window[uc-vertical][uc-narrow] #uc-status-json {
+  left: calc(var(--uc-page-cx) - var(--uc-narrow-w) / 2);
+  right: auto;
+  bottom: calc(var(--uc-urlbar-bottom) + var(--uc-urlbar-h) + var(--uc-status-gap) + 4px);
+  width: var(--uc-narrow-w);
+  max-width: var(--uc-narrow-w);
+  align-items: center;
+}
+
+/* right rail: the feed's own attribute decides (more reliable than the root one) and beats the [uc-end] right offset above */
+:root#main-window[uc-vertical][uc-narrow] #uc-status-json[uc-end] {
+  --uc-page-cx: calc(50% - var(--uc-rail-collapsed) / 2);
+  left: calc(var(--uc-page-cx) - var(--uc-narrow-w) / 2);
+  right: auto;
+}
+
 /* ---- URLBAR ICON SIZING ----
    --urlbar-icon-size / --urlbar-icon-padding are Firefox's own tokens for the page-action
    buttons (star, reader, zoom, send-to-device, extension page actions), the go and revert
