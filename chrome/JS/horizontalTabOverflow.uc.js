@@ -1,19 +1,16 @@
 // ==UserScript==
 // @name           horizontalTabOverflow.uc.js
-// @description    Horizontal tab strip sizing, chosen by MEASURING (never sticky):
-//                   0 normal   nothing set — selected tab keeps its default width / title
-//                   1 compact  root[uc-tabstrip-compact]  selected tab = idle-tab width,
-//                              idle tabs widen on hover
-//                 Applies to single tabs, split-view pairs and tab groups alike.
-//                 The LAYOUT is owned by css/20-tabstrip-overflow.css via the window state:
-//                 a restored window (sizemode="normal") always stacks the tabs above the
-//                 navbar (one-line disabled); a maximized window keeps the core one-line
-//                 layout. This script only decides the sizing, and only in a restored
-//                 window, measuring the two-line full-width strip. Maximized / fullscreen /
-//                 vertical => mode 0. Each evaluation probes mode 0 first (the layout
-//                 attribute is independent of compact), so the decision has hysteresis and
-//                 cannot oscillate. Flips happen in ONE task with transitions off
+// @description    Horizontal tab strip LAYOUT, chosen by MEASURING (never sticky):
+//                 root[uc-twoline]  tab strip on its own row above the navbar (css/20 section 20.1 treats it like
+//                 sizemode="normal"). A restored window is always two-line by CSS. A maximized window is two-line when
+//                 (a) its monitor is in portrait (CONFIG.portraitTwoline), or (b) the one-line layout overflows
+//                 (probed with the attribute forced off, so the answer is stateless and cannot flip-flop).
+//                 There is no compact sizing any more: tabs keep their normal width and title in both layouts.
+//                 Vertical tabs and fullscreen => nothing. The flip happens in ONE task with transitions off
 //                 (root[uc-tabstrip-probing]).
+//
+//                 NARROW WINDOW (CONFIG.narrowPx): root[uc-narrow], set whenever window.innerWidth <= narrowPx in EVERY
+//                 layout. Used only by css/03 (floating urlbar / status feed placement). The CSS has no copy of the breakpoint.
 // @include        main
 // ==/UserScript==
 (() => {
@@ -22,8 +19,15 @@
   window.__ucHorizontalTabOverflow = true;
 
   const ROOT = document.documentElement;
-  const CONFIG = { tolerancePx: 1, debug: false };
-  const ATTR = { compact: "uc-tabstrip-compact", probing: "uc-tabstrip-probing" };
+  const CONFIG = {
+    tolerancePx: 1,
+    // Window width (CSS px) at or below which the window counts as narrow (flag for css/03 only).
+    narrowPx: 1700,
+    // Maximized window on a portrait monitor: always two-line, no measuring.
+    portraitTwoline: true,
+    debug: false,
+  };
+  const ATTR = { probing: "uc-tabstrip-probing", narrow: "uc-narrow", twoline: "uc-twoline" };
   const TAG = "[uc] horizontalTabOverflow";
   const dbg = (...a) => CONFIG.debug && console.log(TAG, ...a);
   const byId = (id) => document.getElementById(id);
@@ -32,11 +36,13 @@
     const sb = scrollbox();
     return sb && (sb.scrollbox || (sb.shadowRoot && sb.shadowRoot.querySelector("scrollbox")) || sb);
   };
-  const sizingActive = () =>
-    ROOT.getAttribute("sizemode") === "normal" && !ROOT.hasAttribute("uc-vertical");
+  const isVertical = () => ROOT.hasAttribute("uc-vertical");
+  const isNarrow = () => window.innerWidth <= CONFIG.narrowPx;
+  // window.screen is the monitor the window is on; avail* ignore the taskbar and are in CSS px (scaling-independent).
+  const isPortraitScreen = () => screen.availHeight > screen.availWidth;
 
-  let mode = 0, rafId = 0, trailTimer = 0;
-  const applyMode = (m) => ROOT.toggleAttribute(ATTR.compact, m >= 1);
+  let rafId = 0, trailTimer = 0, lastPortrait = isPortraitScreen();
+  const applyTwoline = (on) => ROOT.toggleAttribute(ATTR.twoline, on);
   const metrics = () => {
     const el = inner();
     return el ? { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth } : null;
@@ -46,21 +52,57 @@
     return !!m && m.clientWidth > 0 && m.scrollWidth - m.clientWidth > CONFIG.tolerancePx;
   };
 
+  // Plain attribute flip, no layout read. Returns true when it changed.
+  function updateNarrow() {
+    const on = isNarrow();
+    if (ROOT.hasAttribute(ATTR.narrow) === on) return false;
+    ROOT.toggleAttribute(ATTR.narrow, on);
+    dbg("narrow", on, window.innerWidth + "px");
+    return true;
+  }
+
+  // True when the monitor orientation changed since the last call.
+  function updatePortrait() {
+    const now = isPortraitScreen();
+    if (now === lastPortrait) return false;
+    lastPortrait = now;
+    dbg("portrait screen", now, screen.availWidth + "x" + screen.availHeight);
+    return true;
+  }
+
   function evaluate() {
     rafId = 0;
-    if (!sizingActive()) {
-      if (mode !== 0) { applyMode(0); mode = 0; }
+    const size = ROOT.getAttribute("sizemode");
+
+    // Vertical tabs have no horizontal strip; fullscreen has its own layout.
+    if (isVertical() || (size !== "normal" && size !== "maximized")) {
+      if (ROOT.hasAttribute(ATTR.twoline)) applyTwoline(false);
       return;
     }
+
+    // Restored window: two-line comes from css/20 (sizemode="normal"), nothing to decide.
+    if (size === "normal") {
+      if (ROOT.hasAttribute(ATTR.twoline)) applyTwoline(false);
+      return;
+    }
+
+    // Maximized: portrait monitor => two-line at once, otherwise measure the one-line layout.
+    if (CONFIG.portraitTwoline && isPortraitScreen()) {
+      if (!ROOT.hasAttribute(ATTR.twoline)) applyTwoline(true);
+      dbg("layout two-line (portrait)");
+      return;
+    }
+
     const el = inner();
     if (!el || !el.clientWidth) return;
     ROOT.setAttribute(ATTR.probing, "");
     try {
-      applyMode(0);
-      const next = overflows() ? 1 : 0;
-      applyMode(next);
+      applyTwoline(false);               // force one-line so the answer never depends on the current state
       void el.offsetWidth;
-      if (next !== mode) { dbg("mode", mode, "->", next, metrics()); mode = next; }
+      const two = overflows();
+      applyTwoline(two);
+      void el.offsetWidth;               // flush the final state while transitions are still off
+      dbg("layout", two ? "two-line" : "one-line", metrics());
     } finally {
       ROOT.removeAttribute(ATTR.probing);
     }
@@ -78,11 +120,18 @@
     cleanups.push(() => t.removeEventListener(type, fn, opts));
   };
 
+  // Narrow / portrait tracking work in every layout, so they come BEFORE the strip initialisation:
+  // css/03 needs [uc-narrow] with vertical tabs, where #tabbrowser-arrowscrollbox does not exist.
+  updateNarrow();
+  listen(window, "resize", () => { const a = updateNarrow(), b = updatePortrait(); if (a || b) request(); });
+  try { listen(screen.orientation, "change", () => { updatePortrait(); request(120); }); } catch (e) {}
+
   function initialize() {
     const sb = scrollbox();
-    if (!sb) { console.warn(TAG + ": #tabbrowser-arrowscrollbox not found, script disabled"); return; }
+    if (!sb) { console.warn(TAG + ": #tabbrowser-arrowscrollbox not found, layout switching disabled (uc-narrow still works)"); return; }
     ROOT.removeAttribute("uc-urlbar-wide");
     ROOT.removeAttribute("uc-tabstrip-overflow-fallback");
+    ROOT.removeAttribute("uc-tabstrip-compact");   // leftover from older versions
 
     listen(window, "resize", () => request(120));
     const ro = new ResizeObserver(() => request());
@@ -119,11 +168,12 @@
       });
     }
 
+    // uc-twoline is deliberately NOT observed: the script must never trigger itself.
     const rootMo = new MutationObserver(() => request(150));
     rootMo.observe(ROOT, { attributes: true, attributeFilter: ["sizemode", "uidensity", "uc-vertical", "inFullscreen", "fullscreenNavToolboxHidden"] });
     cleanups.push(() => rootMo.disconnect());
 
-    window.__ucHorizontalTabOverflowDebug = { CONFIG, evaluate, metrics, overflows, getMode: () => mode };
+    window.__ucHorizontalTabOverflowDebug = { CONFIG, evaluate, metrics, overflows, isNarrow, isPortraitScreen };
     request(400);
   }
 
@@ -131,6 +181,8 @@
     cleanups.forEach((fn) => { try { fn(); } catch (e) {} });
     clearTimeout(trailTimer);
     cancelAnimationFrame(rafId);
+    ROOT.removeAttribute(ATTR.narrow);
+    ROOT.removeAttribute(ATTR.twoline);
   }, { once: true });
 
   if (document.readyState === "complete") initialize();
