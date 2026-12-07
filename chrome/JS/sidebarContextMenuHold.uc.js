@@ -56,6 +56,9 @@
 //                     they are cleared;
 //                   - uc-sidebar-mode (mirrored onto :root from the sidebar.visibility pref, for css/13) is kept up to date
 //                     by a Services.prefs observer, NOT by a polling setInterval (audit item 8).
+//                     FIX (always-show switched from the open Customize panel): the PREF is the source of truth
+//                     (sc.sidebarRevampVisibility lags it), publishMode() re-runs at 0 / 60 / 200 / 500 ms after a change, and
+//                     restoreAlwaysShow() puts back the expanded state that forceCollapsedState() cleared when the panel opened.
 // @include        main
 // ==/UserScript==
 
@@ -88,11 +91,12 @@
   const rootEl = document.documentElement;
 
   // ===== CHANGE 1: publishMode via pref observer instead of setInterval =====
+  // The PREF is read first: Firefox updates sc.sidebarRevampVisibility a moment after the pref changes, so reading it first published the OLD
+  // mode on a live switch (e.g. expand-on-hover -> always-show from the open Customize panel) and css/13's always-show pin never matched.
   const publishMode = () => {
-    let mode = sc.sidebarRevampVisibility || "";
-    if (!mode) {
-      try { mode = Services.prefs.getStringPref("sidebar.visibility", ""); } catch (e) {}
-    }
+    let mode = "";
+    try { mode = Services.prefs.getStringPref("sidebar.visibility", ""); } catch (e) {}
+    if (!mode) mode = sc.sidebarRevampVisibility || "";
     if (rootEl.getAttribute("uc-sidebar-mode") !== mode) {
       if (mode) rootEl.setAttribute("uc-sidebar-mode", mode);
       else rootEl.removeAttribute("uc-sidebar-mode");
@@ -100,12 +104,27 @@
   };
   publishMode();
 
-  // Update uc-sidebar-mode when sidebar.visibility changes. Firefox fires the observer immediately on
-  // pref change; sc.sidebarRevampVisibility may lag by a frame in some Firefox builds, so defer one
-  // frame with requestAnimationFrame to let its own state settle.
+  // forceCollapsedState() clears _state.launcherExpanded when a panel opens in expand-on-hover. If always-show is then chosen from the
+  // still-open Customize panel, nothing sets it back, and the rail stays at the collapsed width. Put the expanded state back.
+  const restoreAlwaysShow = () => {
+    try {
+      if (Services.prefs.getStringPref("sidebar.visibility", "") !== "always-show") return;
+      if (sc._state && "launcherExpanded" in sc._state && !sc._state.launcherExpanded) sc._state.launcherExpanded = true;
+      const rail = sc.sidebarMain || document.querySelector("sidebar-main");
+      if (rail && "expanded" in rail && !rail.expanded) rail.expanded = true;
+    } catch (e) {
+      warnOnce(`could not restore the expanded rail for always-show (${e && e.message})`);
+    }
+  };
+
+  // Update uc-sidebar-mode when sidebar.visibility changes. Firefox's own state lags the pref, so publish at several points
+  // instead of trusting one frame.
   const VISIBILITY_PREF = "sidebar.visibility";
   const publishPrefObserver = {
-    observe() { requestAnimationFrame(publishMode); }
+    observe() {
+      for (const ms of [0, 60, 200, 500]) setTimeout(publishMode, ms);
+      setTimeout(restoreAlwaysShow, 300);
+    }
   };
   try {
     Services.prefs.addObserver(VISIBILITY_PREF, publishPrefObserver);
@@ -314,6 +333,8 @@
   // when they drop at close, Firefox's expanded layout and slide push the page. Clearing it at open avoids that.
   function forceCollapsedState() {
     if (!rootEl.hasAttribute("sidebar-expand-on-hover")) return;
+    // Mode already switched to always-show (the pref moves before the root attribute does): never collapse an always-open rail.
+    try { if (Services.prefs.getStringPref("sidebar.visibility", "") !== "expand-on-hover") return; } catch (e) {}
     try {
       const tabboxEl = tabbox();
       const container = sc.sidebarContainer || document.getElementById("sidebar-container");
