@@ -23,6 +23,9 @@
 //                 (CS_SWAP_MS) and then fades back in, sidebar-main[expanded] is stripped again if Firefox re-adds it while Customize is open, and when
 //                 Customize (and the cooldown's uc-hover-suppressed) are gone a still-hovering pointer is nudged with synthetic pointer/mouse events so the
 //                 rail re-expands instead of waiting for a wiggle.
+//                 FIX: the Customize strip and its re-strip observer now run ONLY while sidebar.visibility is "expand-on-hover" (hoverMode()). In
+//                 always-show the rail needs sidebar-main[expanded] for its wide layout, and hide-sidebar is never expanded. The pref is read, not the
+//                 root attribute sidebar-expand-on-hover, because that attribute can lag a live mode switch.
 //
 //                 TIMING (2026-11-09d): every visible fade duration and scheduling constant is behind a pref under uc.railHold.*, read at
 //                 startup and re-read whenever one changes (no restart). The CSS variables are written onto sidebar-main from applyTiming(), so
@@ -178,6 +181,13 @@
 
   const isSuppressed = () =>
     html.hasAttribute("uc-customize-open") || html.hasAttribute("uc-hover-suppressed");
+
+  // The Customize strip below is for hover-expand only. The PREF decides, not the root attribute [sidebar-expand-on-hover]: that attribute
+  // can still be set for a moment after a live switch to always-show, which is exactly when the strip must NOT run.
+  const hoverMode = () => {
+    try { return Services.prefs.getStringPref("sidebar.visibility", "") === "expand-on-hover"; }
+    catch (e) { return false; }
+  };
 
   // FIREFOX 160: Firefox no longer sets sidebar-ongoing-animations on #tabbrowser-tabbox (and SidebarController._ongoingAnimations is gone):
   // the rail slide is now a view transition. Waiting only for that attribute meant the hold was never released while the rail stayed open,
@@ -367,9 +377,11 @@
   // while uc-customize-open is set lets the observer run; the pins keep the rail at 50px anyway.
   // We also watch the rail for the attribute being re-added (Firefox can re-sync it from
   // sc._state.launcherExpanded, which still says expanded) and strip it again.
+  // Expand-on-hover ONLY (hoverMode()): in always-show the attribute is what gives the rail its wide layout.
   let customizeStrippedExpanded = false;
   let customizeRailObserver = null;
   function stripRailExpandedForCustomize() {
+    if (!hoverMode()) return;   // always-show needs [expanded]; hide-sidebar is never expanded
     const rail = getRail();
     if (!rail) return;
     if (rail.hasAttribute("expanded")) {
@@ -386,7 +398,7 @@
     }
     if (!customizeRailObserver) {
       customizeRailObserver = new MutationObserver(() => {
-        if (!html.hasAttribute("uc-customize-open")) return;
+        if (!html.hasAttribute("uc-customize-open") || !hoverMode()) return;   // a mode switch while Customize is open stops the re-strip
         if (rail.hasAttribute("expanded")) {
           customizeStrippedExpanded = true;
           rail.removeAttribute("expanded");
@@ -405,6 +417,7 @@
     const stripped = customizeStrippedExpanded;
     customizeStrippedExpanded = false;
     if (!stripped) return;
+    if (!hoverMode()) return;   // switched to always-show / hide-sidebar meanwhile: no hover-expand to nudge
     const rail = getRail();
     if (!rail || rail.hasAttribute("expanded") || !rail.matches(":hover")) return;
     // The pointer never left the rail, so Firefox's own hover-expand will not re-fire
