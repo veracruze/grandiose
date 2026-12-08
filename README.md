@@ -169,7 +169,9 @@ You do not need to set these. They are written by the scripts or the Customize s
 | `layout.css.prefers-color-scheme.content-override` | Customize panel | Color scheme (Dark / Light / System / Browser) |
 | `ui.highlight`, `ui.highlighttext`, `uc.selection-colour.mode` | Customize panel | Selection colour |
 | `uc.accent.override`, `uc.accent.opacity` | Customize panel | Accent colour and opacity |
-| `uc.gradient.amount`, `uc.gradient.angle`, `uc.gradient.accent`, `uc.gradient.color` | Customize panel | Gradient look |
+| `uc.gradient.amount`, `uc.gradient.angle`, `uc.gradient.accent`, `uc.gradient.color`, `uc.gradient.two` | Customize panel | Gradient look. `two` = Two-colour gradient (0 / 1): the gradient runs from the Accent colour to the Gradient colour |
+| `uc.pip.mouse` | Customize panel | PiP mouse: 1 = normal, 0 = click-through (Right Alt toggles it while a PiP window is open; Windows) |
+| `uc.pip.opacity` | Customize panel | PiP opacity, 10-100 (unset = the CSS default) |
 | `uc.glow.strength` | Customize panel | Tab and split-view glow |
 | `uc.background.image`, `uc.background.dim`, `uc.background.image.opacity` | Customize panel | Background image |
 | `uc.surface.opacity`, `uc.tab.opacity`, `uc.popup.opacity` | Customize panel | Translucency |
@@ -185,9 +187,11 @@ You do not need to set these. They are written by the scripts or the Customize s
 | `extensions.uc.faviconUpgrader.placesScope` | `FaviconUpgrader.uc.js` panel (*Change favicon…* > *Bookmarks & address bar*) | Which sites get the upgraded icon in bookmarks, history and the address-bar dropdown: `sites` (default, only chosen ones), `all` (every site, the full effect) or `off` |
 | `uc.railHold.*` | Optional | Fade timings of the rail's button row and » chevron |
 | `uc.overlay.js-rail` | Optional | Set to `false` to use the CSS-only rail slide in overlay mode |
+| `uc.urlbar.esc-closes` | Optional | `true` (default): one Esc press closes the address bar after Ctrl+L. `false` = Firefox's own two presses |
+| `uc.selfcheck.enabled`, `uc.selfcheck.lastVersion` | Optional / `selfCheck.uc.js` | Set `enabled` to `false` to switch the startup self-check off; `lastVersion` remembers the Firefox version of the previous start |
 | `browser.urlbar.formatting.enabled` | `urlHostHighlight.uc.js` | Set to `false` by the script (it draws its own domain highlight) |
 
-Debug-only prefs (all default to `false`): `uc.urlbar.keep-visible`, `uc.pushSettle.debug`, `uc.sidebarAutoHide.debug`.
+Debug-only prefs (all default to `false`): `uc.urlbar.keep-visible`, `uc.urlbar.debug`, `uc.pushSettle.debug`, `uc.sidebarAutoHide.debug`.
 
 ---
 
@@ -212,6 +216,10 @@ The theme needs no addon. The higher quality favicon replacer and the extension 
   - **Bookmarks, history and the address-bar dropdown** read their icons from Firefox's favicon database, not from the tab, so the script writes its icon there too. This also does what the *Cache Favicons for Bookmarks* extension did: an icon sent with `Cache-Control: no-store` no longer leaves a globe. A site whose own icon is kept still gets one sharp PNG of it there when Firefox would otherwise serve a small copy (under 32 px). Scope: **Bookmarks & address bar** in the panel (*Chosen sites* / *All sites* / *Off*; pref `extensions.uc.faviconUpgrader.placesScope`). The default is **Chosen sites**: set it to **All sites** to be fully active for every bookmarked site. Bookmarked sites are looked up once in the background after startup, and a new bookmark gets its icon at once. *Off* removes what the script wrote.
   - It does nothing in private windows. English labels only.
 - **Tabs** They nest the navigation buttons inside the active tab, active tab titles scroll on hover, you can close them with Ctrl + W or the middle mouse button.
+- **Horizontal tab layout**: a restored window puts the tabs on their own row above the navbar; a maximized window keeps one line unless the tabs would overflow or the monitor is in portrait (`css/20`, `horizontalTabOverflow.uc.js`). The script only decides between the two layouts; tabs keep their normal width and title.
+- **Narrow-window layout** (vertical tabs): at 1700 px wide or less the floating address bar and the status feed are centred on the page, with the feed above the bar (`css/03`, `horizontalTabOverflow.uc.js`).
+- **Picture-in-Picture settings** (Windows): *PiP mouse* Off makes the PiP window click-through so you can use what is under it, and a tap of **Right Alt** toggles its controls; *PiP opacity* sets the video's resting opacity (`pipSettings.uc.js`).
+- **Update self-check**: a few seconds after startup one `[uc] selfcheck:` line in the Browser Console says whether the Firefox internals the theme needs are still there (`selfCheck.uc.js`).
 - **Vertical Tabs URL Bar** Activate by Ctrl + L or open a new tab with Ctrl + T.
 - **Vertical tab rail** Full functionality + improved functionality.
   - Smoother animations with fullscreen and windowed modes.
@@ -219,7 +227,7 @@ The theme needs no addon. The higher quality favicon replacer and the extension 
   - Auto-hide navigation buttons set to display on hover.
   - Sidebar behavior changes on hover on different objects.
   - Title scrolls, if the title is too long to read.
-- **Customize sidebar panel** additions: theme mode (Light / Dark / Device), color scheme, selection colour, density, overlay mode, hover delay, colour source (Accent or Firefox theme), accent, gradient, glow, background image, and opacity controls (`SidebarToggles.uc.js`).
+- **Customize sidebar panel** additions, grouped under headlines with sliders: Picture-in-Picture (PiP mouse, PiP opacity), Appearance (theme mode Light / Dark / Device, color scheme, selection colour, density), Sidebar behaviour (overlay mode, hover delay), Colours (colour source *User Defined* or *Firefox theme*, accent, gradient colour), Gradient & glow (two-colour gradient, gradient accent / amount / angle, glow), Background image (image, opacity, dimming) and Translucency (surface, tab, popup) (`SidebarToggles.uc.js`).
 - **Colour source and Theme mode** Choose *User Defined* (the Accent colour field, or your Windows accent while it is empty) or *Firefox theme*. With a non-default theme the accent and gradient colours are copied from the active theme and follow it when you switch themes or light/dark variants (the two colour fields are dimmed while it is on). The same accent colours the buttons and toggles on `about:newtab`. Theme mode is the same Light / Dark / Device switch as `about:addons` > Themes (`SidebarToggles.uc.js`).
 - **Fullscreen overlay mode**: toolbar and rail slide over the page instead of resizing it (`css/11`, `12`, `fullscreenOverlayMode.uc.js`).
 - **Sidebar panels over the page** (History, Bookmarks, Customize) so nothing resizes when they open (`css/13`).
@@ -266,6 +274,8 @@ You will probably want to edit in `userContent.css`: `--bj-left`, `--bj-clock`, 
 - `FaviconUpgrader.uc.js` wraps `gBrowser.setIcon` (`extensionIcons.uc.js` only calls it, so the two do not conflict). Its tab context-menu item is kept out of `#tabContextMenu` while Firefox arranges the menu (Firefox 160 throws a `MenuSectionLayout` error for unknown children). It reads a page's icon links from the live DOM with a one-shot frame script and falls back to fetching the page's HTML, which some sites refuse (WhatsApp Web answers HTTP 400). The `2x` / `3x` / `4x` upgrade only works on servers that serve those sizes, and a variant is used only if it is bigger than the original.
 - `FaviconUpgrader.uc.js` also replaces the `PlacesUtils.favicons` property with a thin proxy, to drop Firefox's own small icon write for a site it replaces, and reads Places with read-only SQL. It relies on `getFaviconForPage` reporting an icon `width`; without it the script falls back to writing. The icon addresses it stores in Places (`<site>/.uc-favicon-upgrader/<hash>.png`) are keys, not files: opening one is a 404 and adds a junk history entry. If a Firefox member it needs is missing it logs a `[uc] FaviconUpgrader:` warning and does nothing.
 - **First run with *All sites*:** each bookmarked site with no verdict gets a network lookup and then a write to Places. That is capped at 400 lookups per start with a 1.5 s pause between them. A large collection can take several restarts, and the worst case is about 10 minutes of background fetching per start. You might need to be patient with it if you have a large archive. With the default *Chosen sites* only the sites you chose are looked up.
+- `pipSettings.uc.js` is Windows-only: it uses `ctypes` and `user32.dll` to make the PiP window click-through. Elsewhere, or if `ctypes` is unavailable in the parent process, only the opacity part works.
+- `horizontalTabOverflow.uc.js` decides the two-line / one-line layout of a maximized window by measuring the tab strip. Without it a restored window is still two-line (pure CSS), but a maximized window stays one-line even when the tabs overflow, and the narrow-window layout for vertical tabs does not apply.
 - Several scripts patch `SidebarController` and `FullScreen`. If one of them logs a warning, it switches only its own part off.
 
 ---
