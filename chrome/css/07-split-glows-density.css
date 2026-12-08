@@ -124,6 +124,23 @@
   --uc-newtab-icon: 24px;     /* CHANGED from 16px: matches the 24px toolbar and rail icons in Touch */
 }
 
+/* Portrait mode orientation  */
+@media (orientation: portrait) {
+  /* Standard: Firefox sets no uidensity attribute (or "normal") here */
+  :root:not([uidensity="compact"], [uidensity="touch"]) {
+    --uc-hamburger-gap: 10px;
+    --uc-hamburger-ext-gap: 0px;
+  }
+  :root[uidensity="compact"] {
+    --uc-hamburger-gap: 8px;
+    --uc-hamburger-ext-gap: -3px;
+  }
+  :root[uidensity="touch"] {
+    --uc-hamburger-gap: 6px;
+    --uc-hamburger-ext-gap: 2px;
+  }
+}
+
 /* ==========================================================================
    18. COLLAPSED RAIL (all densities, expand-on-hover ON)
    ==========================================================================
