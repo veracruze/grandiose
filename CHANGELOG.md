@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 The history from before the first release is in [`docs/CHANGELOG-pre-release.md`](docs/CHANGELOG-pre-release.md).
 
+## [1.0.6]
+### Added
+- Alignment of the hamburger button on monitor portrait mode in all 3 densities.
+
 ## [1.0.5]
 ### Added
 - Narrow-window layout for vertical tabs (`css/03`, `horizontalTabOverflow.uc.js`): at or below `CONFIG.narrowPx` (1700 CSS px) the floating address bar and the status feed are centred on the page, with the feed stacked directly above the bar, instead of sharing the bottom edge. The script sets `uc-narrow` on the window; the CSS has no copy of the breakpoint.
