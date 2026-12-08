@@ -132,11 +132,11 @@
     --uc-hamburger-ext-gap: 0px;
   }
   :root[uidensity="compact"] {
-    --uc-hamburger-gap: 8px;
+    --uc-hamburger-gap: 10px;
     --uc-hamburger-ext-gap: -3px;
   }
   :root[uidensity="touch"] {
-    --uc-hamburger-gap: 6px;
+    --uc-hamburger-gap: 9px;
     --uc-hamburger-ext-gap: 2px;
   }
 }
