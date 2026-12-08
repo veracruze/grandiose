@@ -2,7 +2,7 @@
 
 /* ==========================================================================
    20. TAB STRIP OVERFLOW (window-state layout, compact sizing, multiselection)
-   The sizing attributes (uc-tabstrip-compact, uc-tabstrip-probing) are written
+   The layout attributes (uc-twoline, uc-tabstrip-probing) are written
    by JS/horizontalTabOverflow.uc.js. The window-state layout (20.1) is pure CSS
    and works without the script.
    ========================================================================== */
