@@ -6,12 +6,15 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 
 ## [1.0.5]
 ### Added
+- Narrow-window layout for vertical tabs (`css/03`, `horizontalTabOverflow.uc.js`): at or below `CONFIG.narrowPx` (1700 CSS px) the floating address bar and the status feed are centred on the page, with the feed stacked directly above the bar, instead of sharing the bottom edge. The script sets `uc-narrow` on the window; the CSS has no copy of the breakpoint.
 - `selfCheck.uc.js`: a few seconds after startup it checks that the Firefox internals the theme depends on still exist and logs one `[uc] selfcheck:` line to the Browser Console (Firefox version, checks passed, which failed). It says so when Firefox was updated since the last run. Switch off with `uc.selfcheck.enabled` = false.
 - `tools/check.mjs` and a GitHub Actions workflow (`.github/workflows/check.yml`): every `@import` and relative `url()` resolves with the exact file-name case, CSS comments and braces balance, every script parses, every script is listed in the `userChrome.css` header. The installer is parse-checked on Windows.
 - Bug report issue template that asks for the Firefox version, the `[uc]` Browser Console output and the density / sidebar mode.
 - `SidebarToggles.uc.js`: Headers/grouping and more styling via sliders under "Customize sidebar" panel.
 
 ### Changed
+- `07-split-glows-density.css`: removed the unused `--favicon-radius` / `--favicon-fade-end` density variables (nothing reads them since the favicon rounding revert).
+- `horizontalTabOverflow.uc.js` / `css/20-tabstrip-overflow.css`: the horizontal tab strip now has a two-line layout (tabs on their own row above the navbar) and **no compact sizing**. Tabs keep their normal width and title in both layouts. A restored window is always two-line (pure CSS, `sizemode="normal"`). A maximized window is two-line on a portrait monitor (`CONFIG.portraitTwoline`) or when the one-line layout overflows, which is measured with the layout forced to one-line first, so the answer cannot flip-flop. The old `uc-tabstrip-compact` attribute, the compact selected tab and the idle hover-resize are gone; the script removes the attribute if an older version left it.
 - `chrome/CSS/` is now `chrome/css/`, the name `userChrome.css`, `chrome.manifest` and the README already used. This matters on case-sensitive checkouts.
 - `thinking-dots.svg` moved from `chrome/images/` to `chrome/`, where `css/04` loads it from (`../thinking-dots.svg`). Before, a fresh install had no tab throbber.
 - The pre-release changelog moved to `docs/CHANGELOG-pre-release.md` (its license note now says GPLv3).
@@ -23,11 +26,10 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 - `01-tokens.css`: `--uc-grad-panel` was defined twice (the later one always won); two declarations sat on one line.
 - `03-urlbar.css`: removed a dead `#identity-box.extensionPage { max-width: 35px }` rule and a light-mode dropdown glyph block that the rules at the end of the file overrode.
 - `18-firefox-160-fixes.css`, `extensionIcons.uc.js`, `userChrome.css`: comments and header list brought in line with the code (`pipSettings.uc.js` was missing from the list).
-- Removed `chrome/fonts/README.md` (it listed `Poppins Thin.ttf`; the installer and `00-fonts.css` use `Poppins-Thin.ttf`, and the fonts are not bundled).
 
 ## [1.0.4]
 ### Added
-- Favicon rounding settings and transparent shading for softer look.
+- Favicons have a simple rounded-corner rule (`css/04`). The configurable rounding and fade settings that were tried first were reverted.
 
 ### Changed
 - New sidebar animations are made to use wall-clock progress instead of summed frame deltas.
