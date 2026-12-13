@@ -23,6 +23,8 @@
   };
 
   sync();
+  root.toggleAttribute("uc-popup", !window.toolbar.visible);
+
 
   const KEEP_PREF = "uc.urlbar.keep-visible";
   const syncKeep = () => root.toggleAttribute("uc-urlbar-keep", Services.prefs.getBoolPref(KEEP_PREF, false));
