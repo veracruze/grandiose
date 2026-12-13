@@ -11,6 +11,7 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 
 ### Changed
 - More button alignment for sidebar and navbar.
+- Popup window layouts, when any version of vertical tabs are active. Ctrl + L to reveal the urlbar to see the link to avoid/check attempts of phishing.
 
 ## [1.0.6]
 ### Added
