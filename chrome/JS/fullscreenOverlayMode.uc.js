@@ -66,7 +66,7 @@
     }
   }).observe(root, {
     attributes: true,
-    attributeFilter: ["fullscreenNavToolboxHidden", "inFullscreen", "uidensity"],
+    attributeFilter: ["fullscreenNavToolboxHidden", "inFullscreen", "uidensity", "uc-twoline"],
   });
   // Firefox flips [sidebar-positionend] a frame or two AFTER the pref changes, and apply() reads the DOM
   // attribute in some states. Without a second pass, [uc-fs-rail-end] stayed on the old side until the
