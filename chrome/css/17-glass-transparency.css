@@ -103,6 +103,30 @@ PICTURE-IN-PICTURE: CONDITIONAL CONTROLS & HOVER OPAQUE
     opacity: var(--uc-pip-opacity) !important;
     transition-delay: 0ms !important;
   }
+
+  /* ----------------------------------------------------------------------
+     FULLSCREEN
+     The player fullscreens <body>, so Firefox's UA sheet paints a black
+     ::backdrop behind it. The faded video then only blends into black
+     (looks dimmed, not see-through). Clear it.
+     The pointer is always over a fullscreen window, so the :hover rules above
+     would pin the video at 1 and keep the controls up. Here the video stays at
+     --uc-pip-opacity, and the controls follow Firefox's own [showing] /
+     [keying] attributes (set on mouse move / keyboard use, then removed).
+     ---------------------------------------------------------------------- */
+  body:fullscreen,
+  body:fullscreen::backdrop {
+    background: transparent !important;
+  }
+
+  html:not([uc-pip-nomouse]):hover body:fullscreen #browser {
+    opacity: var(--uc-pip-opacity) !important;
+  }
+
+  html:not([uc-pip-nomouse]):hover body:fullscreen #controls:not([showing], [keying]),
+  html:not([uc-pip-nomouse]):hover body:fullscreen #controls:not([showing], [keying]) :is(#controls-bottom, #close, #unpip) {
+    opacity: 0 !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
