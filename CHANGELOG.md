@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 The history from before the first release is in [`docs/CHANGELOG-pre-release.md`](docs/CHANGELOG-pre-release.md).
 
+## [1.0.7]
+### Added
+- Fullscreen controls and transparency gets controlled with PiP opacity and mouse. You can layer persistent fullscreen videos on the background While you work on the foreground without losing a monitor.
+- Fullscreen twoliner Tabs/Navbar activation for portrait mode. 
+
+### Changed
+- More button alignment for sidebar and navbar.
+
 ## [1.0.6]
 ### Added
 - Alignment of the hamburger button on monitor portrait mode in all 3 densities.
