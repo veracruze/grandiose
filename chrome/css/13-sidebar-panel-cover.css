@@ -414,6 +414,13 @@
    HIDDEN RAIL, FULLSCREEN OVERLAY, DENSITY PINS
    ========================================================================== */
 
+/* fullscreen, two-line, bars visible: the page starts below BOTH rows */
+@media screen and (min-width: 950px) {
+  :root[inFullscreen][uc-twoline]:not([inDOMFullscreen="true"], [fullscreenNavToolboxHidden]):not(#main-window[uc-vertical]) #browser {
+    padding-top: calc(2 * (var(--TabsHeight) + var(--TabsBorder)) * 1px) !important;
+  }
+}
+
 /* ---- A HIDDEN RAIL HAS NO WIDTH, panel open or not ----
    With the sidebar hidden ("Hide tabs and sidebar" and the rail turned off) 06 forces the rail visible (display: flex) as soon as a
    panel opens, which put a rail strip next to the panel and moved the page by that much. The published numbers already say "no rail"
