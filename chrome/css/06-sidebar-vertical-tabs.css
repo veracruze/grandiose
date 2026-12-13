@@ -608,3 +608,61 @@ sidebar-main,
   min-width: 0 !important;
   max-width: 100% !important;
 }
+
+/* ==========================================================================
+   POPUP WINDOWS (window.open, OAuth/sign-in windows): no rail, no navbar.
+   uiStateFlags.uc.js sets uc-popup when window.toolbar.visible is false.
+   Stacked IDs: 12 (section 7) uses 4 IDs and 18 / 06 force the rail visible
+   with display:flex, so 5 IDs wins over all of them.
+   ========================================================================== */
+/* Popup windows: hide the rail and collapse the toolbox, but keep the floating URL bar. */
+:root:root[uc-popup] #sidebar-container#sidebar-container#sidebar-container#sidebar-container#sidebar-container,
+:root:root[uc-popup] #sidebar-launcher-splitter,
+:root:root[uc-popup] #sidebar-splitter {
+  display: none !important;
+}
+
+:root:root[uc-popup] #tabbrowser-tabbox#tabbrowser-tabbox#tabbrowser-tabbox#tabbrowser-tabbox#tabbrowser-tabbox {
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+  translate: none !important;
+}
+
+:root[uc-popup] #nav-bar > :not(#nav-bar-customization-target),
+:root[uc-popup] #nav-bar-customization-target > :not(#urlbar-container) {
+  display: none !important;
+}
+
+:root#main-window[uc-popup] #navigator-toolbox,
+:root#main-window[uc-popup] #nav-bar {
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+}
+
+:root#main-window[uc-popup][uc-vertical][uc-narrow] #nav-bar #urlbar-container,
+:root#main-window[uc-popup][uc-vertical] #nav-bar #urlbar-container {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100vw !important;
+  max-width: none !important;
+}
+
+
+:root#main-window[uc-popup] #urlbar {
+  width: 100% !important;
+}
+
+:root#main-window[uc-popup] #uc-status-json {
+  position: fixed !important;
+  inset-inline: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
