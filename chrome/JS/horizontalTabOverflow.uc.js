@@ -73,12 +73,23 @@
   function evaluate() {
     rafId = 0;
     const size = ROOT.getAttribute("sizemode");
+    // Real fullscreen (F11 / Win+Shift+Enter). DOM fullscreen (a video) hides the toolbox: nothing to lay out.
+    const fs = ROOT.hasAttribute("inFullscreen") || size === "fullscreen";
 
-    // Vertical tabs have no horizontal strip; fullscreen has its own layout.
-    if (isVertical() || (size !== "normal" && size !== "maximized")) {
+    if (isVertical() || ROOT.hasAttribute("inDOMFullscreen") ||
+        (!fs && size !== "normal" && size !== "maximized")) {
       if (ROOT.hasAttribute(ATTR.twoline)) applyTwoline(false);
       return;
     }
+
+    // Restored window: two-line comes from css/20 (sizemode="normal"), nothing to decide.
+    if (size === "normal" && !fs) {
+      if (ROOT.hasAttribute(ATTR.twoline)) applyTwoline(false);
+      return;
+    }
+
+    // Maximized or fullscreen: portrait monitor => two-line at once, otherwise measure the one-line layout.
+    // ...the existing portrait + probe code below stays unchanged
 
     // Restored window: two-line comes from css/20 (sizemode="normal"), nothing to decide.
     if (size === "normal") {
