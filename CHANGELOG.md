@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 The history from before the first release is in [`docs/CHANGELOG-pre-release.md`](docs/CHANGELOG-pre-release.md).
 
+## [1.0.8]
+### Added
+- `tools/check.mjs` and a GitHub Actions workflow: checks that paths, script names, preference names and links in the code and docs exist.
+- `tools/backup-settings.ps1`: back up and restore theme settings.
+
+### Changed
+- The README is now install, daily use, backup and uninstall. Details moved to `docs/`.
+
+### Fixed
+- Missing tab throbber: `css/04` now loads `chrome/images/thinking-dots.svg`, where the file is.
+- Documentation no longer describes files that are not shipped, or says that no `user.js` is shipped.
+
 ## [1.0.7]
 ### Added
 - Fullscreen controls and transparency gets controlled with PiP opacity and mouse. You can layer persistent fullscreen videos on the background While you work on the foreground without losing a monitor.
@@ -19,20 +31,17 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 
 ## [1.0.5]
 ### Added
-- Narrow-window layout for vertical tabs (`css/03`, `horizontalTabOverflow.uc.js`): at or below `CONFIG.narrowPx` (1700 CSS px) the floating address bar and the status feed are centred on the page, with the feed stacked directly above the bar, instead of sharing the bottom edge. The script sets `uc-narrow` on the window; the CSS has no copy of the breakpoint.
 - `selfCheck.uc.js`: a few seconds after startup it checks that the Firefox internals the theme depends on still exist and logs one `[uc] selfcheck:` line to the Browser Console (Firefox version, checks passed, which failed). It says so when Firefox was updated since the last run. Switch off with `uc.selfcheck.enabled` = false.
-- `tools/check.mjs` and a GitHub Actions workflow (`.github/workflows/check.yml`): every `@import` and relative `url()` resolves with the exact file-name case, CSS comments and braces balance, every script parses, every script is listed in the `userChrome.css` header. The installer is parse-checked on Windows.
-- Bug report issue template that asks for the Firefox version, the `[uc]` Browser Console output and the density / sidebar mode.
+- Narrow-window layout for vertical tabs (`css/03`, `horizontalTabOverflow.uc.js`): at or below `CONFIG.narrowPx` (1700 CSS px) the floating address bar and the status feed are centred on the page, with the feed stacked directly above the bar, instead of sharing the bottom edge. The script sets `uc-narrow` on the window; the CSS has no copy of the breakpoint.
 - `SidebarToggles.uc.js`: Headers/grouping and more styling via sliders under "Customize sidebar" panel.
 
 ### Changed
 - `07-split-glows-density.css`: removed the unused `--favicon-radius` / `--favicon-fade-end` density variables (nothing reads them since the favicon rounding revert).
 - `horizontalTabOverflow.uc.js` / `css/20-tabstrip-overflow.css`: the horizontal tab strip now has a two-line layout (tabs on their own row above the navbar) and **no compact sizing**. Tabs keep their normal width and title in both layouts. A restored window is always two-line (pure CSS, `sizemode="normal"`). A maximized window is two-line on a portrait monitor (`CONFIG.portraitTwoline`) or when the one-line layout overflows, which is measured with the layout forced to one-line first, so the answer cannot flip-flop. The old `uc-tabstrip-compact` attribute, the compact selected tab and the idle hover-resize are gone; the script removes the attribute if an older version left it.
 - `chrome/CSS/` is now `chrome/css/`, the name `userChrome.css`, `chrome.manifest` and the README already used. This matters on case-sensitive checkouts.
-- `thinking-dots.svg` moved from `chrome/images/` to `chrome/`, where `css/04` loads it from (`../thinking-dots.svg`). Before, a fresh install had no tab throbber.
 - The pre-release changelog moved to `docs/CHANGELOG-pre-release.md` (its license note now says GPLv3).
 - README: Colour source is "User Defined" (was "Accent"), the `css/` listing covers all modules, Troubleshooting points at the selfcheck line.
-- `docs/shadow-dom-dependencies.md`: C1 (`@run-at` is ignored by the loader), C14 / section I (PiP hover-return works through its own cursor poll while click-through is on), C34 (the open Check is resolved), section G (selfcheck first).
+- `docs/shadow-dom-dependencies.md`: C1 (`@run-at` is ignored by the loader), C14 / section I (PiP hover-return works through its own cursor poll while click-through is on), C34 (the open Check is resolved).
 
 ### Fixed
 - `SidebarToggles.uc.js`: removed the `@run-at document-start` header line (fx-autoconfig does not parse it); the dark-mode luminosity example comment matches the real 0 / 25 range.

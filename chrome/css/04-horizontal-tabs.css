@@ -267,7 +267,7 @@
   transform-origin: calc(50% - 1px) 50% !important;
 
   /* Use SVG as a shape stencil, centred on the content box like the favicon */
-  mask-image: url("../thinking-dots.svg") !important;
+  mask-image: url("../images/thinking-dots.svg") !important;
   mask-size: contain !important;
   mask-repeat: no-repeat !important;
   mask-position: center !important;
