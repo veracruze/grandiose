@@ -73,7 +73,7 @@
   --uc-menu-icon-gap: 8px;
   --uc-bookmark-icon-size: 16px;
   --uc-hamburger-gap: 8px;    /* free space to the right of the hamburger (Normal: 8px, fallback in 05) */
-  --uc-hamburger-ext-gap: -1px; /* gap between the Extensions button and the hamburger (the one that was 'doing nothing' is --uc-hamburger-gap, which is the OTHER side) */
+  --uc-hamburger-ext-gap: 1px; /* gap between the Extensions button and the hamburger (the one that was 'doing nothing' is --uc-hamburger-gap, which is the OTHER side) */
 
   /* Button icon sizes - Compact stays small (NEW lines: without these, Compact would inherit the new beefy Normal values from Section 2) */
   --uc-toolbar-icon-size: 16px;
@@ -140,6 +140,23 @@
     --uc-hamburger-ext-gap: 2px;
   }
 }
+
+#main-window[sizemode="normal"] {
+  --uc-hamburger-gap: 9px;
+  --uc-hamburger-ext-gap: -1px/* your value */;
+}
+
+#main-window[sizemode="normal"][uidensity="compact"] {
+  --uc-hamburger-gap: 10px /* compact value */;
+  --uc-hamburger-ext-gap: -4px/* compact value */;
+}
+
+#main-window[sizemode="normal"][uidensity="touch"] {
+  --uc-hamburger-gap: 9px/* touch value */;
+  --uc-hamburger-ext-gap: 1px /* touch value */;
+}
+
+
 
 /* ==========================================================================
    18. COLLAPSED RAIL (all densities, expand-on-hover ON)
