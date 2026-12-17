@@ -141,19 +141,22 @@
   }
 }
 
+/* Restored (floating) window: the toolbar sits on its own row, so the hamburger spacing differs from the maximized layout.
+   #main-window[sizemode="normal"] carries an ID, so these blocks out-rank the :root[uidensity] blocks and the portrait media query
+   above: a restored window ignores the portrait values. Standard / Compact / Touch values below. */
 #main-window[sizemode="normal"] {
   --uc-hamburger-gap: 9px;
-  --uc-hamburger-ext-gap: -1px/* your value */;
+  --uc-hamburger-ext-gap: -1px;
 }
 
 #main-window[sizemode="normal"][uidensity="compact"] {
-  --uc-hamburger-gap: 10px /* compact value */;
-  --uc-hamburger-ext-gap: -4px/* compact value */;
+  --uc-hamburger-gap: 10px;
+  --uc-hamburger-ext-gap: -4px;
 }
 
 #main-window[sizemode="normal"][uidensity="touch"] {
-  --uc-hamburger-gap: 9px/* touch value */;
-  --uc-hamburger-ext-gap: 1px /* touch value */;
+  --uc-hamburger-gap: 9px;
+  --uc-hamburger-ext-gap: 1px;
 }
 
 

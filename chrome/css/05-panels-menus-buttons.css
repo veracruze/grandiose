@@ -805,7 +805,8 @@ popupnotification :is(.popup-notification-primary-button, button[default], butto
      is NOT a gap to the Extensions button. Each button has --uc-toolbar-button-spacing (2px) per side (rule 3), so that part is subtracted.
    - END margin = gap to the first button of the toolbar: --uc-hamburger-gap (+ -adjust). The button area is pulled back 11px by
      #nav-bar-customization-target (02), and the first button and the hamburger button each have a 2px margin, so
-     visible gap = hamburger-gap + adjust - 7px (Compact: 8 - 7 = 1px). */
+     visible gap = hamburger-gap + adjust - 7px (Compact, maximized: 8 - 7 = 1px; the real values per density, portrait orientation
+     and restored window are in 07 section 17). */
 #nav-bar #PanelUI-button {
   margin-inline-start: calc(
     var(--uc-hamburger-ext-gap, 4px)

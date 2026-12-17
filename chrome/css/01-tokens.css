@@ -117,7 +117,7 @@
      These control how big the glyph inside a button is. The button's own box (padding,
      min-height, width) stays Firefox's, or is set elsewhere. Grouped here so the density
      blocks in section 17 can override every button size in one place. NEW group. */
-  /* Added on top of the per-density gap (--uc-hamburger-gap here, 07 for Compact/Touch).
+  /* Added on top of the per-density gap (--uc-hamburger-gap here; 07 section 17 for Compact/Touch, portrait and restored windows).
      Positive = more space, negative = less. Never set this in a density block. */
   --uc-hamburger-gap-adjust: 0px;
   --uc-hamburger-ext-gap-adjust: 1px;
