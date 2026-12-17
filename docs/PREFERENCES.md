@@ -74,3 +74,14 @@ Debug-only prefs (all default to `false`): `uc.urlbar.keep-visible`, `uc.urlbar.
 | `browser.newtabpage.activity-stream.widgets.system.weather.enabled` | Boolean | `true` |
 | `browser.newtabpage.activity-stream.system.showWeather` | Boolean | `true` |
 | `browser.newtabpage.activity-stream.feeds.weatherfeed` | Boolean | `true` |
+
+## Set by the loader
+`program/defaults/pref/config-prefs.js` is copied into Firefox's install folder (by the installer, or by hand, see [Installation details](INSTALL.md#manual-installation)). Besides the autoconfig switches it makes the new tab page's clocks and weather available. These are defaults, not locked values: the on/off toggles stay in the new tab page's *Customize* panel.
+
+| Preference | Type | Value |
+|---|---|---|
+| `browser.newtabpage.activity-stream.widgets.system.enabled` | Boolean | `true` |
+| `browser.newtabpage.activity-stream.widgets.system.clocks.enabled` | Boolean | `true` |
+| `browser.newtabpage.activity-stream.widgets.system.weather.enabled` | Boolean | `true` |
+| `browser.newtabpage.activity-stream.system.showWeather` | Boolean | `true` |
+| `browser.newtabpage.activity-stream.feeds.weatherfeed` | Boolean | `true` |
