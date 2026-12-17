@@ -26,9 +26,12 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 
 ## [1.0.9]
 ### Fixed
-- Weather and time widgets not showing up on fresh installs under about:newtab and about:home. 
-- Normal window toolbar button alignment with sidebar.
-
+- Poppins is now installed system-wide (C:\Windows\Fonts + HKLM), so it appears on
+  about:newtab / about:home — Firefox's sandboxed content process could not reliably
+  read per-user fonts. The installer now asks for admin permission once for the fonts.
+- Old per-user Poppins registrations from earlier versions are cleaned up automatically.
+- Font installation no longer requires Windows 10 1809+.
+- Toolbar button alignments for drag-able non-maximized windows for consistency.
 
 ## [1.0.8]
 ### Added

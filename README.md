@@ -10,7 +10,12 @@ Built and tested on **Firefox 160, Windows 11**. Linux and macOS are untested. A
 2. Paste this and press Enter. If you have several Firefox profiles, the installer lists them and asks which one to use (Enter picks the default):
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/veracruze/grandiose/main/install.ps1))) -ProfilePath "PASTE-PATH-HERE" -NoBlur
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/veracruze/grandiose/main/install.ps1))) -NoBlur
+```
+If you want transparency on panels and browser background:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/veracruze/grandiose/main/install.ps1))) -Blur
 ```
 
 3. Close every Firefox window and start it again.
