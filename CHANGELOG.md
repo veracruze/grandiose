@@ -12,6 +12,7 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 ### Changed
 - README: the install command no longer needs a profile path, and there is a second command with `-Blur` for transparency.
 - Hamburger spacing in a restored (floating) window has its own values per density (`css/07` section 17); the Compact Extensions-to-hamburger gap is 1px.
+- Docs: corrected the selector and the fullscreen behaviour described for `ExtensionToggles` and `horizontalTabOverflow`, documented `uc-popup`, listed the `user.js` preferences in `PREFERENCES.md`, said that the installer can ask for administrator permission three times, and fixed the font notes (Poppins must be installed for all users).
 - Docs: installer options, the system-wide Poppins install and the loader's new tab prefs are described in `README.md`, `docs/INSTALL.md`, `docs/TROUBLESHOOTING.md` and `docs/PREFERENCES.md`.
 
 ## [1.0.9]
@@ -96,7 +97,7 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 
 ### Fixed
 - Url dropdown bookmark star color follows dark/light themes. (White/Black with a tiny tint of accent color)
-- pip.Control.uc.js not grabbing extension based videos with "Ctrl + Hover on Tab".
+- pipControl.uc.js not grabbing extension based videos with "Ctrl + Hover on Tab".
 - forceSchemePerSite.uc.js - Fixed the timing of script applying and added occasions for removing (added better tracking).
 
 ## [1.0.2]

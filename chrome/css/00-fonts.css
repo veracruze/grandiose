@@ -3,7 +3,7 @@
 /* ==========================================================================
    FONTS
    Goal: the same heavy, rounded look in every language, with nothing installed system-wide.
-   The font files live in chrome/fonts/. None are bundled: the README (section "Fonts") links to where to download them.
+   The font files live in chrome/fonts/. None are bundled: docs/INSTALL.md (section "Fonts") links to where to download them.
 
    The stack for all of Firefox's own interface:
 

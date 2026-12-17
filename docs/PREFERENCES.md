@@ -17,6 +17,10 @@ If you install by hand, set the preferences below in `about:config`, or copy `us
 | `browser.tabs.inTitlebar` | Integer | `1` | Tabs live in the title bar. The window buttons are hidden by the theme, so close windows with Alt+F4 or the taskbar. |
 | `browser.tabs.allow_transparent_browser` | Boolean | `true` | Needed for the transparent page frame (`css/17`). |
 | `browser.compactmode.show` | Boolean | `true` | Optional. Shows **Compact** in Customize Toolbar > Density. The theme has a layout for it. |
+| `sidebar.visibility` | String | `expand-on-hover` | The rail's mode (other values: `always-show`, `hide-sidebar`). `vtRememberVisibility.uc.js` restores the last mode you chose about 1 s after startup, so this line only decides the first run. |
+| `browser.newtabpage.activity-stream.widgets.weather.size`, `...widgets.clocks.size` | String | `large` | The new tab styling expects the clocks and weather in the widgets row. Reset at every start. |
+| `browser.newtabpage.activity-stream.widgets.maximized` | Boolean | `true` | Keeps the widgets row open (the theme hides the button that would reopen it). |
+| `browser.newtabpage.activity-stream.widgets.clocks.hourFormat` | String | `24` | 24-hour clocks. Set `12` or delete the line for 12-hour clocks. |
 
 If a pref does not exist yet, create it with the type shown above.
 

@@ -4,7 +4,7 @@
  
    Scripts (chrome/JS/, loaded by the userscript loader in chrome/utils):
      uiLanguage.uc.js              sets the interface language on the window so fonts follow it (css/00-fonts.css)
-     uiStateFlags.uc.js            mirrors "vertical tabs are on" onto the window as uc-vertical (and the debug pref uc.urlbar.keep-visible as uc-urlbar-keep); the CSS reads it as #main-window[uc-vertical]
+     uiStateFlags.uc.js            mirrors "vertical tabs are on" onto the window as uc-vertical (plus uc-popup for windows without a toolbar, and the debug pref uc.urlbar.keep-visible as uc-urlbar-keep); the CSS reads it as #main-window[uc-vertical]
                                    instead of :has() (css/02, 03, 11; also read by statusJson and fullscreenRailHover). The rail's own states stay :has() on purpose
      bookmarksToolbarHeight.uc.js  publishes the bookmarks toolbar's height as --uc-bm-h so the fixed toolbox height leaves room for it (css/02)
      moveNavToActiveTab.uc.js      puts back/forward inside the selected tab

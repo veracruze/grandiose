@@ -6,7 +6,7 @@
 //                 (a) its monitor is in portrait (CONFIG.portraitTwoline), or (b) the one-line layout overflows
 //                 (probed with the attribute forced off, so the answer is stateless and cannot flip-flop).
 //                 There is no compact sizing any more: tabs keep their normal width and title in both layouts.
-//                 Vertical tabs and fullscreen => nothing. The flip happens in ONE task with transitions off
+//                 Vertical tabs and DOM fullscreen (a video) => nothing; real fullscreen is treated like a maximized window. The flip happens in ONE task with transitions off
 //                 (root[uc-tabstrip-probing]).
 //
 //                 NARROW WINDOW (CONFIG.narrowPx): root[uc-narrow], set whenever window.innerWidth <= narrowPx in EVERY

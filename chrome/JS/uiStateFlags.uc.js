@@ -6,7 +6,7 @@
 //                 Only this state (plus the debug flag below) is mirrored: it changes when you toggle vertical tabs, nothing measures the layout in that same step.
 //                 The rail's own states (expanded / sliding / hover-expanded) must stay :has() in the CSS: Firefox sets them and reads the
 //                 rail's width in the same step, before an observer could update an attribute, so the width rules saw the wrong state.
-//                 Also mirrors the debug pref uc.urlbar.keep-visible (true/false in about:config) as uc-urlbar-keep, which keeps the floating
+//                 Also sets uc-popup when the window has no toolbar (window.open / sign-in popups; css/06 hides the rail and navbar there). Also mirrors the debug pref uc.urlbar.keep-visible (true/false in about:config) as uc-urlbar-keep, which keeps the floating
 //                 address bar of vertical-tabs mode visible even when the window loses focus (css/03, DEBUG rule).
 //                 Used by css/02, 03, 07 (section 18) and 11 (and read by statusJson.uc.js and fullscreenRailHover.uc.js). Without this script those rules do not match.
 // @include        main

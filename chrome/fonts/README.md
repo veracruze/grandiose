@@ -1,6 +1,6 @@
 FONTS FOR THE THEME (chrome/fonts/)
 
-Put the files below in this folder. Nothing has to be installed on the computer.
+Put the files below in this folder. Nothing has to be installed on the computer, except Poppins: about:newtab needs it installed for all users (install.ps1 does it, or right-click > Install for all users), because Firefox's content process cannot reliably read fonts from this folder or per-user fonts.
 A missing file is fine: that language falls back to Firefox's own font, so add them one at a time.
 Every font here is SIL Open Font License, which allows shipping them with a shared theme.
 

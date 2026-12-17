@@ -34,6 +34,7 @@
 - **Picture-in-Picture control**: Ctrl + hover over a tab opens PiP, Ctrl + hover over the PiP window returns the video (`pipControl.uc.js`).
 - **Per-site forced color scheme**: tab context menu, Ctrl+Alt+L (light) and Ctrl+Alt+D (dark) (`forceSchemePerSite.uc.js`). The labels follow the interface language (17 languages, English fallback).
 - **Extension toggles panel**: a button at the end of the rail's top button group, and an *Extensions* entry in the » overflow menu (directly above *Customize sidebar*), open a panel with a switch for every installed extension, with search and All / On / Off filters (`ExtensionToggles.uc.js`). It uses Firefox's add-on manager, so it needs no policy or extra setup. Extensions Firefox locks or blocks show a dimmed switch. English labels only.
+- **Popup windows** (`window.open`, sign-in windows) with vertical tabs: no rail and no navbar, only the floating address bar at full width (Ctrl+L), through `uc-popup` (`uiStateFlags.uc.js`, `css/06`).
 - **Menu bar** (Alt) drops down under the toolbar row, lined up with the address bar (`css/09`).
 - **Feather icons** for the context menu, app menu, downloads button and the rail's tool buttons, URL dropdown icons (`css/05`, `19`).
 - **Accessibility**: reduced motion and Windows high-contrast support (`css/16`).

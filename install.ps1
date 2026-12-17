@@ -24,7 +24,7 @@
   Also installs fx-autoconfig's two loader files into Firefox's install folder (config.js and
   defaults\pref\config-prefs.js, from this repo's program\ folder). The theme's .uc.js scripts need
   them. This step and the system-wide Poppins install (step 4) are the only ones that need administrator
-  permission (Windows asks once for each). An existing, different config.js is saved as config.js.bak-<date>
+  permission (Windows asks once for each; the config.js patch that follows is a separate write and prompts again). An existing, different config.js is saved as config.js.bak-<date>
   first. Skip this step with -NoAutoconfig; skip the fonts with -NoFonts.
 
   Right AFTER that, config.js is patched (not replaced): any existing

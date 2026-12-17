@@ -81,7 +81,7 @@ user_pref("browser.newtabpage.activity-stream.widgets.clocks.size", "large");
 // Keeps the widgets row open instead of collapsed (the theme hides the button that would reopen it).
 user_pref("browser.newtabpage.activity-stream.widgets.maximized", true);
 
-// Optional: show the clocks in 24-hour format. Remove the two slashes to turn it on.
+// Shows the clocks in 24-hour format (this line is active). Change "24" to "12", or delete the line, for 12-hour clocks.
 user_pref("browser.newtabpage.activity-stream.widgets.clocks.hourFormat", "24");
 
 // ---- Optional: fixed text-selection colour ----

@@ -20,7 +20,7 @@ If you want transparency on panels and browser background:
 
 3. Close every Firefox window and start it again.
 
-Windows asks for permission up to twice: once to add the script loader ([fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig)) to Firefox's install folder, and once to install the Poppins font for all users (the new tab page needs it). If you used `-Blur`, follow [Transparency](docs/INSTALL.md#transparency) next. Other options (`-ListProfiles`, `-ProfileName`, `-ProfilePath` ...) and manual installation: [docs/INSTALL.md](docs/INSTALL.md).
+Windows asks for permission up to three times: to add the script loader ([fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig)) to Firefox's install folder, to write the theme's toolbar and background defaults into that folder's `config.js`, and to install the Poppins font for all users (the new tab page needs it). If you used `-Blur`, follow [Transparency](docs/INSTALL.md#transparency) next. Other options (`-ListProfiles`, `-ProfileName`, `-ProfilePath` ...) and manual installation: [docs/INSTALL.md](docs/INSTALL.md).
 
 **The installer changes your setup.** It copies the theme over your `chrome` folder (after backing it up), adds a block to `user.js`, and sets a default toolbar layout.
 

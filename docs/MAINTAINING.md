@@ -7,7 +7,7 @@
 | Install steps or installer behaviour | `README.md` (short), `docs/INSTALL.md` (detail) |
 | A feature or shortcut | `docs/FEATURES.md`; README table only for everyday actions |
 | A preference | `docs/PREFERENCES.md` |
-| A new or removed script | the header of `chrome/userChrome.css` |
+| A new or removed script | the header of `chrome/userChrome.css`; also `SCRIPT_FLAGS` in `chrome/JS/selfCheck.uc.js` if it sets a `window.__uc*` flag |
 | A Firefox internal the theme uses | `docs/shadow-dom-dependencies.md` |
 | Anything users notice | `CHANGELOG.md` |
 

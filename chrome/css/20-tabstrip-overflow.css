@@ -17,7 +17,7 @@
    Restored / floating window (sizemode="normal"): the one-line layout is
    disabled at every width — the tabs get their own full-width row above the
    navbar (two-line spacing). Maximized: the core one-line rules (02) apply
-   as-is. Fullscreen and vertical tabs are left to their own CSS.
+   as-is. Vertical tabs are left to their own CSS; real fullscreen gets [uc-twoline] from the script like a maximized window (11 and 13 offset the page for it).
    -------------------------------------------------------------------------- */
 :root:is([sizemode="normal"], [uc-twoline]):not([uc-vertical]) #TabsToolbar {
   margin-left: 0 !important;

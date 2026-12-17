@@ -1,4 +1,4 @@
-/* 16-accessibility.css: reduced motion and forced colours (Windows contrast themes). Imported by ../userChrome.css after 15 (17, 18 and 19 follow it).
+/* 16-accessibility.css: reduced motion and forced colours (Windows contrast themes). Imported by ../userChrome.css after 15 (17 to 20 and user-overrides.css follow it).
    Keyboard focus rings are with the things they belong to: the address bar's ring and the security badge in 03-urlbar.css, the "+" button's
    ring in 06-sidebar-vertical-tabs.css. The address bar's dim text colour (contrast) is --uc-url-dim-color in 01-tokens.css.
    Not covered here on purpose: the rail slide, the fullscreen toolbar/rail slides and the tab tile width animation. Firefox drives the rail
