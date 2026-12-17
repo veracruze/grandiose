@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 The history from before the first release is in [`docs/CHANGELOG-pre-release.md`](docs/CHANGELOG-pre-release.md).
 
+## [1.0.9]
+### Fixed
+- Weather and time widgets not showing up on fresh installs under about:newtab and about:home. 
+- Normal window toolbar button alignment with sidebar.
+
+
 ## [1.0.8]
 ### Added
 - `tools/check.mjs` and a GitHub Actions workflow: checks that paths, script names, preference names and links in the code and docs exist.
