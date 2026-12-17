@@ -249,6 +249,29 @@ function Get-AutoCjk {
 
 # Per-user font install (Windows 10 1809+, no admin). userContent.css loads Poppins with local("Poppins Thin") etc.,
 # so it has to be known to Windows; files in chrome\fonts alone are not enough for the new tab page.
+# After copying and writing the registry entry, AddFontResource registers the font with the system font cache
+# so running applications (including Firefox) can find it immediately, without a reboot or manual reinstall.
+try {
+  Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class GrandioseFontHelper {
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    public static extern int AddFontResource(string lpFileName);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam);
+
+    public static readonly IntPtr HWND_BROADCAST = (IntPtr)0xffff;
+    public const uint WM_FONTCHANGE = 0x001D;
+
+    public static void NotifyFontChange() {
+        SendMessage(HWND_BROADCAST, WM_FONTCHANGE, UIntPtr.Zero, IntPtr.Zero);
+    }
+}
+"@ -ErrorAction SilentlyContinue
+} catch {}
+
 function Install-UserFont([string]$Path) {
   $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
   New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -258,6 +281,9 @@ function Install-UserFont([string]$Path) {
   if (-not (Test-Path $key)) { New-Item -Path $key | Out-Null }   # no -Force: it can wipe an existing key's values
   $label = ([IO.Path]::GetFileNameWithoutExtension($dst) -replace '-', ' ') + ' (TrueType)'
   New-ItemProperty -Path $key -Name $label -Value $dst -PropertyType String -Force | Out-Null
+
+  # Register the font with the system font cache so running applications see it immediately
+  try { [GrandioseFontHelper]::AddFontResource($dst) | Out-Null } catch {}
 }
 
 # DWMBlurGlass is 64-bit (x64) only: the zip is the x64 build, so 32-bit Windows and Windows on ARM are not supported.
@@ -477,16 +503,12 @@ if (-not $NoFonts) {
         catch { $fontWarnings += "$name (downloaded, but could not be registered for the new tab page)" }
       }
     }
+    # Notify all running applications that fonts have changed (so Firefox picks them up without restart)
+    try { [GrandioseFontHelper]::NotifyFontChange() } catch {}
   }
   else {
     Write-Warning 'This Windows version cannot install fonts per user; install the Poppins files from chrome\fonts by hand for the new tab page.'
   }
-
-  if ($cjkList.Count -gt 0) { Write-Host ("CJK font(s): " + ($cjkList -join ', ')) }
-  if ($fontWarnings.Count -gt 0) {
-    Write-Warning ("These fonts could not be downloaded or registered (the theme falls back to Firefox's own font):`n  " + ($fontWarnings -join "`n  "))
-  }
-}
 
 # ---- DWMBlurGlass (optional) --------------------------------------------------
 $doBlur = $false
