@@ -35,7 +35,7 @@ Example with several options: `... -ProfilePath "C:\Users\you\AppData\Roaming\Mo
 1. Back up your profile's `chrome` folder, if you have one (`about:support` > **Profile Folder** > **Open Folder**).
 2. Copy the **contents** of this repository's `chrome/` folder into your profile's `chrome/` folder, keeping the structure. This includes the script loader files in `utils/`.
 3. Copy `1px-transparent.png` from the repository root into your profile's `chrome/` folder.
-4. Copy the contents of `program/` into Firefox's install folder (usually `C:\Program Files\Mozilla Firefox`). This needs administrator permission. Keep a copy of any `config.js` already there. `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)). `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)). `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)). `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)).
+4. Copy the contents of `program/` into Firefox's install folder (usually `C:\Program Files\Mozilla Firefox`). This needs administrator permission. Keep a copy of any `config.js` already there. `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)). 
 5. Set the [preferences](PREFERENCES.md).
 6. Open `about:support`, click **Clear startup cache** and let Firefox restart.
 
