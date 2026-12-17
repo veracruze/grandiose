@@ -10,9 +10,11 @@
        Also writes chrome\1px-transparent.png (embedded in this script), the default background image
        that SidebarToggles.uc.js uses when no Background image is chosen.
     4. Downloads the fonts the theme uses into chrome\fonts (core + other alphabets + Poppins),
-       plus the large CJK font for your language. Poppins is also registered for the current
-       Windows user only (no admin needed) because the new tab page loads it by name. Windows is told about the
-       new fonts (AddFontResource + WM_FONTCHANGE), so they work at once without a manual "Install".
+       plus the large CJK font for your language. Poppins is also installed for ALL Windows users
+       (C:\Windows\Fonts + HKLM, one admin prompt) because the new tab page loads it by name and
+       Firefox's sandboxed content process cannot reliably read per-user fonts. Files already in the
+       system font folder are left alone. Windows is told about the new fonts (AddFontResource +
+       WM_FONTCHANGE), so they work at once without a manual "Install" or sign-out.
     5. Adds the theme's user.js settings to your user.js inside a marked block (re-run safe).
     6. Deletes files listed in removed-files.txt (old scripts or css you removed from the theme).
     7. Optional (-Blur): downloads DWMBlurGlass 2.3.2 Beta3 (64-bit only) from its official GitHub
@@ -21,8 +23,9 @@
 
   Also installs fx-autoconfig's two loader files into Firefox's install folder (config.js and
   defaults\pref\config-prefs.js, from this repo's program\ folder). The theme's .uc.js scripts need
-  them. This is the only step that needs administrator permission (Windows asks once). An existing,
-  different config.js is saved as config.js.bak-<date> first. Skip with -NoAutoconfig.
+  them. This step and the system-wide Poppins install (step 4) are the only ones that need administrator
+  permission (Windows asks once for each). An existing, different config.js is saved as config.js.bak-<date>
+  first. Skip this step with -NoAutoconfig; skip the fonts with -NoFonts.
 
   Right AFTER that, config.js is patched (not replaced): any existing
   defaultPref("browser.uiCustomization.state", ...) and defaultPref("uc.background.image", ...) lines are
@@ -41,7 +44,7 @@
   -ProfileName   use the profile with this name (as shown by -ListProfiles) without asking
   -ProfilePath   use a specific profile folder instead of the detected ones
   -Cjk           auto (default: picked from your Windows display language), none, or any of: ja, ko, zh-cn, zh-tw
-  -NoFonts       skip all font downloads
+  -NoFonts       skip all font downloads and the system-wide Poppins install
   -NoAutoconfig  do not touch Firefox's install folder (the .uc.js scripts will not run)
   -FirefoxDir    Firefox's install folder, if it is not found automatically (default: C:\Program Files\Mozilla Firefox)
   -Blur          also download DWMBlurGlass (64-bit only).   -NoBlur  never ask about it
@@ -275,8 +278,8 @@ function Get-AutoCjk {
   return $null
 }
 
-# Win32 helpers that tell Windows about a font installed for the current user. Without them a font copied into
-# %LOCALAPPDATA%\Microsoft\Windows\Fonts is only seen after the next sign-in (Right-click > Install does both calls).
+# Win32 helpers that tell Windows about the newly installed fonts. Without AddFontResource a font copied into
+# the Fonts folder is only picked up after the next sign-in (Right-click > Install for all users does both calls).
 # Loading them is a nicety: if the compile fails (locked-down PowerShell, antivirus), the installer carries on without it.
 $fontApiOk = $false
 try {
@@ -292,18 +295,58 @@ public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wP
 }
 catch { Write-Warning "Could not load the font notification helper: $($_.Exception.Message)" }
 
-# Per-user font install (Windows 10 1809+, no admin). userContent.css loads Poppins with local("Poppins Thin") etc.,
-# so it has to be known to Windows; files in chrome\fonts alone are not enough for the new tab page.
-function Install-UserFont([string]$Path) {
-  $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
-  New-Item -ItemType Directory -Path $dir -Force | Out-Null
-  $dst = Join-Path $dir (Split-Path $Path -Leaf)
-  Copy-Item $Path $dst -Force
-  $key = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
-  if (-not (Test-Path $key)) { New-Item -Path $key | Out-Null }   # no -Force: it can wipe an existing key's values
-  $label = ([IO.Path]::GetFileNameWithoutExtension($dst) -replace '-', ' ') + ' (TrueType)'
-  New-ItemProperty -Path $key -Name $label -Value $dst -PropertyType String -Force | Out-Null
-  if ($fontApiOk) { [void][Uc.FontApi]::AddFontResource($dst) }   # loads it for this session; the registry entry keeps it after sign-in
+# System-wide font install: copies into the system Fonts folder (C:\Windows\Fonts) and registers under
+# HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts. This is what the new tab page needs: Firefox's
+# sandboxed content process cannot reliably read per-user fonts (HKCU + %LOCALAPPDATA%\Microsoft\Windows\Fonts),
+# so a per-user Poppins never shows up on about:newtab / about:home. Normal copy first; if Windows refuses
+# (the Fonts folder and HKLM both need admin), the same work is repeated once with an administrator prompt.
+# AddFontResource afterwards loads each font for this session, so no sign-out is needed.
+function Install-SystemFontsElevated([string]$SrcDir, [string[]]$Names) {
+  $fontsDir = [Environment]::GetFolderPath('Fonts')   # C:\Windows\Fonts on a normal install
+  $work = {
+    param($src, $dir, $files)
+    $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'
+    foreach ($f in $files) {
+      Copy-Item -LiteralPath (Join-Path $src $f) -Destination (Join-Path $dir $f) -Force
+      # System font values hold the bare file name; Windows resolves it inside the Fonts folder.
+      $label = ([IO.Path]::GetFileNameWithoutExtension($f) -replace '-', ' ') + ' (TrueType)'
+      New-ItemProperty -Path $key -Name $label -Value $f -PropertyType String -Force | Out-Null
+    }
+  }
+  try { & $work $SrcDir $fontsDir $Names }
+  catch {
+    Write-Host 'Installing the Poppins fonts for all users (Windows will ask for permission)...'
+    $sq    = { param($s) "'" + $s.Replace("'", "''") + "'" }   # keep single quotes in paths (user names) intact
+    $qSrc  = & $sq $SrcDir
+    $qDir  = & $sq $fontsDir
+    $qList = '@(' + (($Names | ForEach-Object { & $sq $_ }) -join ',') + ')'
+    $cmd   = "& { $($work.ToString()) } $qSrc $qDir $qList"
+    $enc   = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+    Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-EncodedCommand', $enc
+  }
+  # Both the file and its HKLM value must be there, or the font is gone after the next sign-in.
+  $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'
+  foreach ($f in $Names) {
+    $dst   = Join-Path $fontsDir $f
+    $label = ([IO.Path]::GetFileNameWithoutExtension($f) -replace '-', ' ') + ' (TrueType)'
+    $reg   = (Get-ItemProperty -Path $key -ErrorAction SilentlyContinue).$label
+    if (-not (Test-Path $dst) -or -not $reg) { throw "$f was not installed into $fontsDir (permission prompt declined?)." }
+    if ($fontApiOk) { [void][Uc.FontApi]::AddFontResource($dst) }   # this session; the HKLM value keeps it after restart
+  }
+}
+
+# Undoes the per-user registration older versions of this installer made (HKCU + %LOCALAPPDATA%\Microsoft\
+# Windows\Fonts). A leftover per-user entry can shadow the system copy, and it is the one the sandbox cannot
+# read. Only this theme's own entry is touched: the value must point at that exact per-user file.
+function Remove-UserFont([string]$Name) {
+  $dst   = Join-Path (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts') $Name
+  $key   = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+  $label = ([IO.Path]::GetFileNameWithoutExtension($Name) -replace '-', ' ') + ' (TrueType)'
+  if (Test-Path $key) {
+    $val = (Get-ItemProperty -Path $key -ErrorAction SilentlyContinue).$label
+    if ($val -and ($val -ieq $dst)) { Remove-ItemProperty -Path $key -Name $label -ErrorAction SilentlyContinue }
+  }
+  if (Test-Path $dst) { Remove-Item $dst -Force -ErrorAction SilentlyContinue }
 }
 
 # DWMBlurGlass is 64-bit (x64) only: the zip is the x64 build, so 32-bit Windows and Windows on ARM are not supported.
@@ -523,25 +566,41 @@ if (-not $NoFonts) {
     if (-not (Get-File "https://github.com/$Repo/releases/download/$FontRelease/$name" $dest)) { $fontWarnings += $name }
   }
 
-  if ([Environment]::OSVersion.Version.Build -ge 17763) {
-    foreach ($name in $FontsNewtab) {
-      $src = Join-Path $fontDir $name
-      if (Test-Path $src) {
-        try { Install-UserFont $src }
-        catch { $fontWarnings += "$name (downloaded, but could not be registered for the new tab page)" }
+  # Poppins for about:newtab / about:home: userContent.css loads it with local("Poppins Thin") etc., and the
+  # sandboxed content process that draws those pages cannot reliably read per-user fonts. So the four files
+  # are installed for ALL users (system Fonts folder + HKLM), which every process can read. Anything already
+  # in the system folder is left alone; otherwise Windows asks for permission once. No 1809 minimum anymore.
+  $sysFonts  = [Environment]::GetFolderPath('Fonts')
+  $missing   = @($FontsNewtab | Where-Object { -not (Test-Path (Join-Path $sysFonts $_)) })
+  $toInstall = @($missing | Where-Object { Test-Path (Join-Path $fontDir $_) })
+  if ($toInstall.Count -gt 0) {
+    try { Install-SystemFontsElevated $fontDir $toInstall }
+    catch {
+      Write-Warning "Poppins was not installed system-wide: $($_.Exception.Message)"
+      foreach ($name in $toInstall) {
+        if (-not (Test-Path (Join-Path $sysFonts $name))) {
+          $fontWarnings += "$name (downloaded, but not installed system-wide for the new tab page)"
+        }
       }
-    }
-    # Tell every running program that the font list changed (WM_FONTCHANGE), once, after all four files are registered.
-    if ($fontApiOk) {
-      try {
-        $r = [UIntPtr]::Zero
-        [void][Uc.FontApi]::SendMessageTimeout([IntPtr]0xFFFF, 0x001D, [UIntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r)
-      }
-      catch { Write-Warning "Could not notify Windows about the new fonts: $($_.Exception.Message)" }
     }
   }
-  else {
-    Write-Warning 'This Windows version cannot install fonts per user; install the Poppins files from chrome\fonts by hand for the new tab page.'
+
+  # Older installers registered Poppins per user. Now that the system copy exists, drop that registration:
+  # a leftover per-user entry can shadow the system font, and it is the one the sandbox cannot read.
+  foreach ($name in $FontsNewtab) {
+    if (Test-Path (Join-Path $sysFonts $name)) {
+      try { Remove-UserFont $name }
+      catch { Write-Warning "Could not remove the old per-user ${name}: $($_.Exception.Message)" }
+    }
+  }
+
+  # Tell every running program that the font list changed (WM_FONTCHANGE), once, after all four files are settled.
+  if ($fontApiOk) {
+    try {
+      $r = [UIntPtr]::Zero
+      [void][Uc.FontApi]::SendMessageTimeout([IntPtr]0xFFFF, 0x001D, [UIntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r)
+    }
+    catch { Write-Warning "Could not notify Windows about the new fonts: $($_.Exception.Message)" }
   }
 
   if ($cjkList.Count -gt 0) { Write-Host ("CJK font(s): " + ($cjkList -join ', ')) }
