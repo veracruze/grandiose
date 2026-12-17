@@ -2,7 +2,8 @@
   Firefox theme installer (Windows 10/11, Windows PowerShell 5.1 or PowerShell 7).
 
   What it does:
-    1. Finds your default Firefox profile (or use -ProfilePath).
+    1. Finds your Firefox profiles (from profiles.ini) and lists them. With one profile it is used at once; with several you get
+       a numbered list and Enter takes the default. Skip the question with -ProfileName, or point at a folder with -ProfilePath.
     2. Backs up your existing chrome folder (except chrome\utils) to chrome.backup-<date>.
     3. Downloads this repository and copies its chrome\ folder into your profile.
        Your own css\user-overrides.css is kept, never overwritten.
@@ -10,7 +11,8 @@
        that SidebarToggles.uc.js uses when no Background image is chosen.
     4. Downloads the fonts the theme uses into chrome\fonts (core + other alphabets + Poppins),
        plus the large CJK font for your language. Poppins is also registered for the current
-       Windows user only (no admin needed) because the new tab page loads it by name.
+       Windows user only (no admin needed) because the new tab page loads it by name. Windows is told about the
+       new fonts (AddFontResource + WM_FONTCHANGE), so they work at once without a manual "Install".
     5. Adds the theme's user.js settings to your user.js inside a marked block (re-run safe).
     6. Deletes files listed in removed-files.txt (old scripts or css you removed from the theme).
     7. Optional (-Blur): downloads DWMBlurGlass 2.3.2 Beta3 (64-bit only) from its official GitHub
@@ -26,7 +28,7 @@
   defaultPref("browser.uiCustomization.state", ...) and defaultPref("uc.background.image", ...) lines are
   replaced with the theme's lines, or inserted right after the first line if there are none. Everything else
   in config.js is left untouched. uc.background.image is set to a file:/// URI built from the profile that
-  was chosen (-ProfilePath or the detected default), so no profile name is ever typed by hand.
+  was chosen, so no profile name is ever typed by hand.
   Same permission prompt rules as above. Re-run safe.
 
   Usage:
@@ -35,16 +37,20 @@
     With options:
     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/OWNER/REPO/main/install.ps1))) -Blur -Cjk ja
 
-  -Cjk         auto (default: picked from your Windows display language), none, or any of: ja, ko, zh-cn, zh-tw
-  -NoFonts     skip all font downloads
+  -ListProfiles  print the Firefox profiles found (name, default or not, folder) and stop; nothing is installed
+  -ProfileName   use the profile with this name (as shown by -ListProfiles) without asking
+  -ProfilePath   use a specific profile folder instead of the detected ones
+  -Cjk           auto (default: picked from your Windows display language), none, or any of: ja, ko, zh-cn, zh-tw
+  -NoFonts       skip all font downloads
   -NoAutoconfig  do not touch Firefox's install folder (the .uc.js scripts will not run)
-  -FirefoxDir  Firefox's install folder, if it is not found automatically (default: C:\Program Files\Mozilla Firefox)
-  -Blur        also download DWMBlurGlass (64-bit only).   -NoBlur  never ask about it
-  -ProfilePath use a specific profile folder instead of the default one
+  -FirefoxDir    Firefox's install folder, if it is not found automatically (default: C:\Program Files\Mozilla Firefox)
+  -Blur          also download DWMBlurGlass (64-bit only).   -NoBlur  never ask about it
 #>
 param(
   [string[]]$Cjk = @('auto'),
   [string]$ProfilePath = "",
+  [string]$ProfileName = "",
+  [switch]$ListProfiles,
   [switch]$NoFonts,
   [switch]$NoAutoconfig,
   [string]$FirefoxDir = "",
@@ -92,37 +98,59 @@ $FontsScripts = @('NotoSansHebrew-Black.ttf', 'NotoSansArabic-Black.ttf', 'NotoS
 $FontsNewtab  = @('Poppins-Thin.ttf', 'Poppins-ExtraLight.ttf', 'Poppins-Light.ttf', 'Poppins-Regular.ttf')
 $fontFiles    = @{ 'ja' = 'NotoSansJP-Black.ttf'; 'ko' = 'NotoSansKR-Black.ttf'; 'zh-cn' = 'NotoSansSC-Black.ttf'; 'zh-tw' = 'NotoSansTC-Black.ttf' }
 
-function Get-DefaultProfile {
+# Every profile listed in profiles.ini. IsDefault marks the one a Firefox install starts with ([InstallXXXX] Default=, or
+# Default=1 in the profile's own section). Exists is false for a profile whose folder is gone.
+# Nightly and Developer Edition share this file, so their profiles can show up here too; the names tell them apart.
+function Get-FirefoxProfiles {
   $root = Join-Path $env:APPDATA 'Mozilla\Firefox'
   $ini  = Join-Path $root 'profiles.ini'
-  if (-not (Test-Path $ini)) { throw "Could not find $ini. Start Firefox once so it creates a profile, then run this again." }
+  if (-not (Test-Path $ini)) { return @() }
 
-  $profiles = @(); $installDefaults = @(); $cur = $null
+  $sections = @(); $cur = $null
   foreach ($line in Get-Content $ini) {
-    if ($line -match '^\[(.+)\]$') {
-      $cur = @{ Section = $Matches[1] }
-      if ($cur.Section -like 'Profile*') { $profiles += $cur }
-      elseif ($cur.Section -like 'Install*') { $installDefaults += $cur }
+    if ($line -match '^\[(.+)\]$') { $cur = @{ Section = $Matches[1] }; $sections += $cur }
+    elseif ($cur -and $line -match '^([^=]+)=(.*)$') { $cur[$Matches[1].Trim()] = $Matches[2].Trim() }
+  }
+  $installDefaults = @($sections | Where-Object { $_.Section -like 'Install*' -and $_.Default } | ForEach-Object { $_.Default })
+
+  foreach ($p in ($sections | Where-Object { $_.Section -like 'Profile*' -and $_.Path })) {
+    $rel  = $p.Path -replace '/', '\'
+    $full = if ($p.IsRelative -eq '1') { Join-Path $root $rel } else { $rel }
+    [pscustomobject]@{
+      Name      = $p.Name
+      Path      = $full
+      IsDefault = (($installDefaults -contains $p.Path) -or ($p.Default -eq '1'))
+      Exists    = (Test-Path $full)
     }
-    elseif ($cur -and $line -match '^([^=]+)=(.*)$') { $cur[$Matches[1]] = $Matches[2] }
   }
-  if ($profiles.Count -eq 0) { throw "No profiles listed in $ini." }
+}
 
-  $chosen = $null
-  foreach ($i in $installDefaults) {
-    if ($i.Default) { $chosen = $profiles | Where-Object { $_.Path -eq $i.Default } | Select-Object -First 1; if ($chosen) { break } }
-  }
-  if (-not $chosen) { $chosen = $profiles | Where-Object { $_.Default -eq '1' } | Select-Object -First 1 }
-  if (-not $chosen -and $profiles.Count -eq 1) { $chosen = $profiles[0] }
-  if (-not $chosen) {
-    Write-Host 'Several Firefox profiles found:'
-    for ($n = 0; $n -lt $profiles.Count; $n++) { Write-Host ("  [{0}] {1}  ({2})" -f $n, $profiles[$n].Name, $profiles[$n].Path) }
-    $pick = [int](Read-Host 'Type the number of the profile to use')
-    $chosen = $profiles[$pick]
-  }
+# Returns the folder of the profile to install into: by name, the only one, or the user's pick from a numbered list.
+function Select-FirefoxProfile([string]$Name) {
+  $all = @(Get-FirefoxProfiles | Where-Object Exists)
+  if ($all.Count -eq 0) { throw 'No Firefox profile found. Start Firefox once so it creates one, or pass -ProfilePath.' }
 
-  $p = $chosen.Path -replace '/', '\'
-  if ($chosen.IsRelative -eq '1') { return (Join-Path $root $p) } else { return $p }
+  if ($Name) {
+    $hit = @($all | Where-Object { $_.Name -eq $Name })
+    if ($hit.Count -ne 1) { throw "No profile named '$Name'. Found: $(($all | ForEach-Object { $_.Name }) -join ', ')" }
+    return $hit[0].Path
+  }
+  if ($all.Count -eq 1) { Write-Host "Using the only profile: $($all[0].Name)"; return $all[0].Path }
+
+  $defIdx = 1
+  for ($i = 0; $i -lt $all.Count; $i++) { if ($all[$i].IsDefault) { $defIdx = $i + 1; break } }
+
+  Write-Host 'Firefox profiles found:'
+  for ($i = 0; $i -lt $all.Count; $i++) {
+    $tag = if ($all[$i].IsDefault) { '  (default)' } else { '' }
+    Write-Host ("  [{0}] {1}{2}" -f ($i + 1), $all[$i].Name, $tag)
+    Write-Host ("        {0}" -f $all[$i].Path)
+  }
+  if (-not [Environment]::UserInteractive) { return $all[$defIdx - 1].Path }
+  $answer = Read-Host "Profile number [$defIdx]"
+  $n = if ($answer -match '^\d+$') { [int]$answer } else { $defIdx }
+  if ($n -lt 1 -or $n -gt $all.Count) { throw "Choose a number from 1 to $($all.Count)." }
+  return $all[$n - 1].Path
 }
 
 function Find-FirefoxDir {
@@ -247,6 +275,23 @@ function Get-AutoCjk {
   return $null
 }
 
+# Win32 helpers that tell Windows about a font installed for the current user. Without them a font copied into
+# %LOCALAPPDATA%\Microsoft\Windows\Fonts is only seen after the next sign-in (Right-click > Install does both calls).
+# Loading them is a nicety: if the compile fails (locked-down PowerShell, antivirus), the installer carries on without it.
+$fontApiOk = $false
+try {
+  if (-not ('Uc.FontApi' -as [type])) {
+    Add-Type -Namespace Uc -Name FontApi -MemberDefinition @'
+[DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+public static extern int AddFontResource(string file);
+[DllImport("user32.dll", SetLastError = true)]
+public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wParam, IntPtr lParam, uint flags, uint timeout, out UIntPtr result);
+'@
+  }
+  $fontApiOk = $true
+}
+catch { Write-Warning "Could not load the font notification helper: $($_.Exception.Message)" }
+
 # Per-user font install (Windows 10 1809+, no admin). userContent.css loads Poppins with local("Poppins Thin") etc.,
 # so it has to be known to Windows; files in chrome\fonts alone are not enough for the new tab page.
 function Install-UserFont([string]$Path) {
@@ -258,6 +303,7 @@ function Install-UserFont([string]$Path) {
   if (-not (Test-Path $key)) { New-Item -Path $key | Out-Null }   # no -Force: it can wipe an existing key's values
   $label = ([IO.Path]::GetFileNameWithoutExtension($dst) -replace '-', ' ') + ' (TrueType)'
   New-ItemProperty -Path $key -Name $label -Value $dst -PropertyType String -Force | Out-Null
+  if ($fontApiOk) { [void][Uc.FontApi]::AddFontResource($dst) }   # loads it for this session; the registry entry keeps it after sign-in
 }
 
 # DWMBlurGlass is 64-bit (x64) only: the zip is the x64 build, so 32-bit Windows and Windows on ARM are not supported.
@@ -321,6 +367,14 @@ function Install-DwmBlurGlass {
 # ---- checks -------------------------------------------------------------------
 if ($PSVersionTable.PSObject.Properties['Platform'] -and $PSVersionTable.Platform -ne 'Win32NT') { throw 'This installer supports Windows 10/11 only.' }
 
+# -ListProfiles: show what was found and stop, nothing is installed
+if ($ListProfiles) {
+  $found = @(Get-FirefoxProfiles)
+  if ($found.Count -eq 0) { Write-Host 'No Firefox profiles found in profiles.ini.' }
+  else { $found | Format-Table Name, IsDefault, Exists, Path -AutoSize }
+  return
+}
+
 $cjkList = @()
 foreach ($c in $Cjk) {
   switch ($c.ToLower()) {
@@ -338,14 +392,14 @@ if (Get-Process firefox -ErrorAction SilentlyContinue) {
   Write-Warning 'Firefox is running. Files will be copied anyway; restart Firefox afterwards to apply them.'
 }
 
-$profileDir = if ($ProfilePath) { $ProfilePath } else { Get-DefaultProfile }
+$profileDir = if ($ProfilePath) { $ProfilePath } else { Select-FirefoxProfile $ProfileName }
 if (-not (Test-Path $profileDir)) { throw "Profile folder not found: $profileDir" }
 Write-Host "Profile: $profileDir"
 
 $chromeDir = Join-Path $profileDir 'chrome'
 
 # Build the file:/// URI of <profile>\chrome\1px-transparent.png from whichever profile was resolved above
-# (-ProfilePath or the detected default) and put it into the config.js lines. [Uri] gives forward slashes
+# (-ProfilePath, -ProfileName or the one picked from the list) and put it into the config.js lines. [Uri] gives forward slashes
 # and %-encodes spaces, e.g. file:///C:/Users/me/AppData/Roaming/Mozilla/Firefox/Profiles/abc.test/chrome/1px-transparent.png
 $bgPath = [IO.Path]::GetFullPath((Join-Path $chromeDir $TransparentPngName))
 $bgUri  = ([Uri]$bgPath).AbsoluteUri
@@ -476,6 +530,14 @@ if (-not $NoFonts) {
         try { Install-UserFont $src }
         catch { $fontWarnings += "$name (downloaded, but could not be registered for the new tab page)" }
       }
+    }
+    # Tell every running program that the font list changed (WM_FONTCHANGE), once, after all four files are registered.
+    if ($fontApiOk) {
+      try {
+        $r = [UIntPtr]::Zero
+        [void][Uc.FontApi]::SendMessageTimeout([IntPtr]0xFFFF, 0x001D, [UIntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r)
+      }
+      catch { Write-Warning "Could not notify Windows about the new fonts: $($_.Exception.Message)" }
     }
   }
   else {
