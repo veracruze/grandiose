@@ -4,13 +4,13 @@ Most people only need the command in the [README](../README.md#install).
 
 ## What the installer does
 
-1. Finds your default Firefox profile. `-ProfilePath` is optional: without it the installer uses the default profile, and the line `Profile: <path>` at the start of its output tells you which one it picked. Check that it matches **Profile Folder** in `about:support`, especially if you also have Nightly or Developer Edition installed.
+1. Finds your Firefox profiles (from `profiles.ini`). With one profile it is used at once; with several you get a numbered list and Enter takes the default (the one marked `(default)`). Skip the question with `-ProfileName "<name>"`, or point at a folder with `-ProfilePath`. The line `Profile: <path>` at the start of the output tells you which one was used; check that it matches **Profile Folder** in `about:support`, especially if Nightly or Developer Edition share the same `profiles.ini`.
 2. Backs up your existing `chrome` folder (except `chrome\utils`) to `chrome.backup-<date>` in the profile.
 3. Downloads this repository and copies its `chrome\` folder into your profile. Your own `css\user-overrides.css` is kept and never overwritten. It also writes `chrome\1px-transparent.png`, the default background image.
-4. Downloads the fonts into `chrome\fonts` (Nunito, Noto Sans and the other alphabets, Poppins), plus the large CJK font for your Windows display language. Poppins is also registered for your Windows user only (no admin needed), because the new tab page loads it by name.
+4. Downloads the fonts into `chrome\fonts` (Nunito, Noto Sans and the other alphabets, Poppins), plus the large CJK font for your Windows display language. Poppins is also installed for all Windows users (`C:\Windows\Fonts` plus the `HKLM` font registry), because the new tab page loads it by name and Firefox's sandboxed content process cannot reliably read per-user fonts. Windows asks for administrator permission once for this. A per-user copy left by an older installer is removed, and Windows is told about the new fonts, so no sign-out is needed.
 5. Adds the theme's `user.js` settings to the `user.js` in your profile, inside a marked block. Re-running the installer replaces only that block; anything else you keep in `user.js` is left alone.
 6. Deletes old theme files listed in `removed-files.txt`.
-7. Installs the fx-autoconfig loader (`config.js` and `defaults\pref\config-prefs.js`) into Firefox's install folder. This is the only step that needs administrator permission, and Windows asks once. A different existing `config.js` is saved as `config.js.bak-<date>` first.
+7. Installs the fx-autoconfig loader (`config.js` and `defaults\pref\config-prefs.js`) into Firefox's install folder. This step and the system-wide Poppins install (step 4) are the only ones that need administrator permission; Windows asks once for each. A different existing `config.js` is saved as `config.js.bak-<date>` first.
 8. Optional: with `-Blur`, downloads DWMBlurGlass 2.3.2 Beta3 (64-bit only) from its official release, checks its SHA256 and unzips it to `C:\Program Files\DWMBlurGlass`. It is not run and no setting is changed: follow [Transparency](#transparency) for what to do next.
 
 Running the installer again updates the theme in place, so use the same command to update.
@@ -19,10 +19,12 @@ Running the installer again updates the theme in place, so use the same command 
 
 | Option | Effect |
 |---|---|
-| `-ProfilePath "<folder>"` | Use this profile folder instead of the default one. |
+| `-ListProfiles` | Print the Firefox profiles found (name, default or not, folder) and stop. Nothing is installed. |
+| `-ProfileName "<name>"` | Use the profile with this name (as shown by `-ListProfiles`) without asking. |
+| `-ProfilePath "<folder>"` | Use this profile folder instead of the detected ones. |
 | `-Blur` / `-NoBlur` | Download DWMBlurGlass without asking / never ask about it. With neither, an interactive console asks `Download it now? [y/N]`. |
 | `-Cjk <auto\|none\|ja\|ko\|zh-cn\|zh-tw>` | Which large CJK font to download. Default `auto` picks it from your Windows display language. |
-| `-NoFonts` | Skip all font downloads. |
+| `-NoFonts` | Skip all font downloads and the system-wide Poppins install. |
 | `-NoAutoconfig` | Do not touch Firefox's install folder. The `.uc.js` scripts will not run. |
 | `-FirefoxDir "<folder>"` | Firefox's install folder, if it is not found automatically (default `C:\Program Files\Mozilla Firefox`). |
 
@@ -33,7 +35,7 @@ Example with several options: `... -ProfilePath "C:\Users\you\AppData\Roaming\Mo
 1. Back up your profile's `chrome` folder, if you have one (`about:support` > **Profile Folder** > **Open Folder**).
 2. Copy the **contents** of this repository's `chrome/` folder into your profile's `chrome/` folder, keeping the structure. This includes the script loader files in `utils/`.
 3. Copy `1px-transparent.png` from the repository root into your profile's `chrome/` folder.
-4. Copy the contents of `program/` into Firefox's install folder (usually `C:\Program Files\Mozilla Firefox`). This needs administrator permission. Keep a copy of any `config.js` already there.
+4. Copy the contents of `program/` into Firefox's install folder (usually `C:\Program Files\Mozilla Firefox`). This needs administrator permission. Keep a copy of any `config.js` already there. `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)). `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)).
 5. Set the [preferences](PREFERENCES.md).
 6. Open `about:support`, click **Clear startup cache** and let Firefox restart.
 

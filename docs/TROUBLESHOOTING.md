@@ -14,6 +14,10 @@
 - **Preferences not applied:** the installer reads `user.js` from the repository root. If it is missing there, you get a `user.js not found in the download` warning. See [Preferences](PREFERENCES.md).
 - **`.uc.js` scripts do nothing:** the loader step was declined or failed. Run the installer again and accept the permission prompt, or pass `-FirefoxDir`.
 - **Missing fonts:** the installer prints which ones could not be downloaded. The theme falls back to Firefox's own font.
+- **Wrong profile used:** run the installer with `-ListProfiles` to see every profile, then pass `-ProfileName "<name>"` or `-ProfilePath`.
+- **Poppins missing on the new tab page:** the system-wide font install needs the administrator prompt. If you declined it, run the installer again and accept it, or install the four `Poppins-*.ttf` files from `chrome\fonts` for all users by hand (right-click > *Install for all users*).
+- **Wrong profile used:** run the installer with `-ListProfiles` to see every profile, then pass `-ProfileName "<name>"` or `-ProfilePath`.
+- **Poppins missing on the new tab page:** the system-wide font install needs the administrator prompt. If you declined it, run the installer again and accept it, or install the four `Poppins-*.ttf` files from `chrome\fonts` for all users by hand (right-click > *Install for all users*).
 - **Firefox was running:** the files are still copied. Restart Firefox to apply them.
 - **Undo:** the previous `chrome` folder is in `chrome.backup-<date>` in your profile. See also [Uninstall](../README.md#uninstall).
 

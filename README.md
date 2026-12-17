@@ -6,17 +6,16 @@ Built and tested on **Firefox 160, Windows 11**. Linux and macOS are untested. A
 
 ## Install
 
-1. In Firefox open `about:support`, find **Profile Folder**, click **Open Folder**, and copy the folder's path from the address bar.
-2. Open **PowerShell** (not as administrator).
-3. Paste this, replace the path, and press Enter:
+1. Open **PowerShell** (not as administrator).
+2. Paste this and press Enter. If you have several Firefox profiles, the installer lists them and asks which one to use (Enter picks the default):
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/veracruze/grandiose/main/install.ps1))) -ProfilePath "PASTE-PATH-HERE" -NoBlur
 ```
 
-4. Close every Firefox window and start it again.
+3. Close every Firefox window and start it again.
 
-Windows asks for permission once, to add the script loader ([fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig)) to Firefox's install folder. For a transparent window, use `-Blur` instead of `-NoBlur`, then follow [Transparency](docs/INSTALL.md#transparency). Other options and manual installation: [docs/INSTALL.md](docs/INSTALL.md).
+Windows asks for permission up to twice: once to add the script loader ([fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig)) to Firefox's install folder, and once to install the Poppins font for all users (the new tab page needs it). If you used `-Blur`, follow [Transparency](docs/INSTALL.md#transparency) next. Other options (`-ListProfiles`, `-ProfileName`, `-ProfilePath` ...) and manual installation: [docs/INSTALL.md](docs/INSTALL.md).
 
 **The installer changes your setup.** It copies the theme over your `chrome` folder (after backing it up), adds a block to `user.js`, and sets a default toolbar layout.
 
@@ -71,7 +70,8 @@ Settings that `user.js` lists (such as the sidebar mode) are set by `user.js` ag
 3. In the profile's `user.js`, delete everything from `// >>> userchrome-theme` to `// <<< userchrome-theme <<<`.
 4. In Firefox's install folder, delete `config.js` and `defaults\pref\config-prefs.js` (restore `config.js.bak-<date>` if there is one).
 5. Delete the two `favicon-upgrader-*.json` files from the profile.
-6. Start Firefox. Preferences already saved stay until you reset them in `about:config`.
+6. Optional: the installer put the four Poppins fonts in `C:\Windows\Fonts`. Remove them in Windows **Settings > Fonts** if you do not want them.
+7. Start Firefox. Preferences already saved stay until you reset them in `about:config`.
 
 ## More
 
