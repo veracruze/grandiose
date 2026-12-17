@@ -14,36 +14,6 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 - Hamburger spacing in a restored (floating) window has its own values per density (`css/07` section 17); the Compact Extensions-to-hamburger gap is 1px.
 - Docs: installer options, the system-wide Poppins install and the loader's new tab prefs are described in `README.md`, `docs/INSTALL.md`, `docs/TROUBLESHOOTING.md` and `docs/PREFERENCES.md`.
 
-## [Unreleased]
-### Added
-- Installer: it now lists the Firefox profiles it finds and asks which one to use (Enter takes the default). New options `-ListProfiles` (print the profiles and stop) and `-ProfileName "<name>"` (pick one without asking). `-ProfilePath` still works.
-- `program/defaults/pref/config-prefs.js` switches on the new tab page's clocks and weather widgets by default (the toggles stay in the new tab page's Customize panel).
-
-### Changed
-- README: the install command no longer needs a profile path, and there is a second command with `-Blur` for transparency.
-- Hamburger spacing in a restored (floating) window has its own values per density (`css/07` section 17); the Compact Extensions-to-hamburger gap is 1px.
-- Docs: installer options, the system-wide Poppins install and the loader's new tab prefs are described in `README.md`, `docs/INSTALL.md`, `docs/TROUBLESHOOTING.md` and `docs/PREFERENCES.md`.
-
-## [Unreleased]
-### Added
-- Installer: it now lists the Firefox profiles it finds and asks which one to use (Enter takes the default). New options `-ListProfiles` (print the profiles and stop) and `-ProfileName "<name>"` (pick one without asking). `-ProfilePath` still works.
-- `program/defaults/pref/config-prefs.js` switches on the new tab page's clocks and weather widgets by default (the toggles stay in the new tab page's Customize panel).
-
-### Changed
-- README: the install command no longer needs a profile path, and there is a second command with `-Blur` for transparency.
-- Hamburger spacing in a restored (floating) window has its own values per density (`css/07` section 17); the Compact Extensions-to-hamburger gap is 1px.
-- Docs: installer options, the system-wide Poppins install and the loader's new tab prefs are described in `README.md`, `docs/INSTALL.md`, `docs/TROUBLESHOOTING.md` and `docs/PREFERENCES.md`.
-
-## [Unreleased]
-### Added
-- Installer: it now lists the Firefox profiles it finds and asks which one to use (Enter takes the default). New options `-ListProfiles` (print the profiles and stop) and `-ProfileName "<name>"` (pick one without asking). `-ProfilePath` still works.
-- `program/defaults/pref/config-prefs.js` switches on the new tab page's clocks and weather widgets by default (the toggles stay in the new tab page's Customize panel).
-
-### Changed
-- README: the install command no longer needs a profile path, and there is a second command with `-Blur` for transparency.
-- Hamburger spacing in a restored (floating) window has its own values per density (`css/07` section 17); the Compact Extensions-to-hamburger gap is 1px.
-- Docs: installer options, the system-wide Poppins install and the loader's new tab prefs are described in `README.md`, `docs/INSTALL.md`, `docs/TROUBLESHOOTING.md` and `docs/PREFERENCES.md`.
-
 ## [1.0.9]
 ### Fixed
 - Poppins is now installed system-wide (C:\Windows\Fonts + HKLM), so it appears on
