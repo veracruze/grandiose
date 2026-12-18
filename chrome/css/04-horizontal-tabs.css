@@ -401,8 +401,7 @@
 /* FILE-FOLDER TABS (horizontal strip): the tabs sit --uc-tab-drop lower (3px by default) and have a flat bottom, so they hang off the
    bottom edge of the strip like the tab of a folder in the explorer.exe icon. Single tabs, split pairs and tab groups all move together.
    The strip clips whatever goes past its bottom edge, so the shifted tabs end flush with it (no bottom border or glow line).
-   To change the drop, add `--uc-tab-drop: 6px;` to :root
-   in section 2 of 01, or edit the fallback here. 0px puts the tabs back.
+   To change the drop, edit --uc-tab-drop in section 2 of 01 (the fallback here is only a safety net). 0px puts the tabs back.
    To undo: delete this block. */
 #TabsToolbar #tabbrowser-arrowscrollbox > :is(.tabbrowser-tab, tab-split-view-wrapper, tab-group) {
   translate: 0 var(--uc-tab-drop, 3px) !important;

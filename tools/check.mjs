@@ -64,5 +64,11 @@ for (const [, flag] of sc.matchAll(/"(__uc[A-Za-z]+)"/g)) {
   if (!others.includes(flag)) fail("chrome/JS/selfCheck.uc.js", `tests a flag no script sets: ${flag}`);
 }
 
+// 6. Every CSS module in chrome/css is imported by userChrome.css
+for (const f of files.filter((f) => /^chrome\/css\/.+\.css$/.test(f))) {
+  const rel = f.slice("chrome/".length);
+  if (!header.includes(`@import url("${rel}")`)) fail("chrome/userChrome.css", `does not import ${rel}`);
+}
+
 console.log(errors.length ? errors.join("\n") : "All checks passed.");
 process.exit(errors.length ? 1 : 0);

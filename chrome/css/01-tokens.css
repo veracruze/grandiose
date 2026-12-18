@@ -97,13 +97,12 @@
   --uc-focus-color: var(--uc-accent); /* focus outline / focused field border: follows the accent (and the Accent colour override). For a fixed colour, put one here, e.g. rgba(0, 200, 200, 0.7) */
 
   /* ---- Density-controlled sizes (Normal values; overridden per density in section 17) ---- */
-  --uc-tab-drop: 3px;        /*Horizontal tabs' height*/
+  --uc-tab-drop: 3px;        /* horizontal tabs: how far the tabs hang below the strip's centre line (04, file-folder tabs) */
   --uc-tab-w: 50px;          /* horizontal tabs: width of an inactive tab */
   --uc-pinned-w: calc(var(--TabsHeight) * 1px + 5px);   /* horizontal tabs: width of a pinned tab. Same as the tab height (04), so it is a square; set e.g. 60px for wider */
   --uc-icon-size: 32px;           /* favicon size (both tab layouts) */
   --uc-rail-pad-block: 12px; /* vertical tabs: space above and below the favicon in a tab */
   --uc-rail-pad-start: calc((var(--uc-rail-collapsed) - var(--uc-icon-size)) / 2 + 5px); /* Vertical rail favicon (and throbber, and "+" button) centring on the RAIL, one formula for Normal and Touch: Normal 13px, Touch 15px. The rail tabs have a -1px margin, so their own box sits 1px left of the rail's centre; the probe (icon vs tab centre) reads 0 at +3px but the icon then looks 1px left of the rail (2px less space on the left). +4px centres it on the rail.*/
-  --uc-push-back-delay: 10ms;
   --uc-urlbar-h: 34px;       /* floating urlbar height (vertical-tabs mode) */
   --uc-menu-pad-block: 6px;  /* extension panel rows */
   --uc-rail-buttons-w: 36px; /* CHANGED from 32px - beefier bottom-rail buttons (7px air each side at 50px rail) */
@@ -193,9 +192,6 @@
   --uc-status-bg-strength: 92%;   /* same fill strength as the floating urlbar */
 
   /* ---- Tab groups (15-pinned-groups.css) ---- */
-  --uc-group-label-strength: 28%;        /* the group's own colour behind its name: how strong (0% = no fill) */
-  --uc-group-label-hover-strength: 45%;  /* ...while the pointer is over it */
-  --uc-group-radius: 6px;                /* corners of the group name */
   --uc-group-glow-strength: 90%;         /* open group: the inner glow in the group's colour while the group holds the selected tab (its reach is --uc-split-glow-* in this section) */
   --uc-group-glow-idle-strength: 45%;    /* ...and while another tab is selected (reach: --uc-split-idle-glow-*) */
   --uc-group-selected-tint: 30%;         /* the selected tab of an open group: how much of the group's colour is mixed into its surface (0% = the normal selected tab) */

@@ -1008,7 +1008,6 @@
       if (config.type === "color") {
         const input = currentRoot.querySelector(`.${config.fsId}-input`);
         if (input && input.getRootNode().activeElement !== input) {
-          const tc = themeColorsActive();
           const own = config === PREFS.accent ? effectiveAccent() : effectiveGradColor();
           const shown = own || effectiveAccent();
           const sys = shown ? null : systemAccentRGB();

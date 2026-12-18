@@ -34,12 +34,16 @@ Example with several options: `... -ProfilePath "C:\Users\you\AppData\Roaming\Mo
 
 1. Back up your profile's `chrome` folder, if you have one (`about:support` > **Profile Folder** > **Open Folder**).
 2. Copy the **contents** of this repository's `chrome/` folder into your profile's `chrome/` folder, keeping the structure. This includes the script loader files in `utils/`.
-3. Copy `1px-transparent.png` from the repository root into your profile's `chrome/` folder.
+3. Create `chrome/1px-transparent.png` in your profile, a 1x1 fully transparent PNG (the installer writes it for you). In PowerShell, from your profile folder:
+
+   ```powershell
+   [IO.File]::WriteAllBytes((Join-Path (Get-Location) 'chrome\1px-transparent.png'), [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII='))
+   ```
 4. Copy the contents of `program/` into Firefox's install folder (usually `C:\Program Files\Mozilla Firefox`). This needs administrator permission. Keep a copy of any `config.js` already there. `config-prefs.js` also switches on the new tab page's clocks and weather widgets (see [Set by the loader](PREFERENCES.md#set-by-the-loader)). 
 5. Set the [preferences](PREFERENCES.md).
 6. Open `about:support`, click **Clear startup cache** and let Firefox restart.
 
-The Express Install also adds a default toolbar layout and background image to `config.js`. A manual install does not; arrange the toolbar with **Customize Toolbar** instead.
+The installer also adds a default toolbar layout and background image to `config.js`. A manual install does not; arrange the toolbar with **Customize Toolbar** instead.
 
 ## Fonts
 Nothing is bundled. All fonts are optional. A missing font falls back to the next one in the stack and finally to `sans-serif`. Download the ones you want and put the `.ttf` files in `chrome/fonts/` (or install them system-wide where the table says so).
@@ -59,7 +63,7 @@ All of them are SIL Open Font License fonts from Google Fonts.
 - Search "Visual effects" and enable "Animation effects" (also enable "Transparency effects" here if it is not enabled).
 
 ## Transparency
-1. Download version 2.3.2b3 of [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass/releases) (used to set transparency with the release of this theme; a higher version might work as well). Only tested on Windows 11. The Express Install can download it for you with `-Blur`.
+1. Download version 2.3.2b3 of [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass/releases) (used to set transparency with the release of this theme; a higher version might work as well). Only tested on Windows 11. The installer can download it for you with `-Blur`.
    - Unzip the contents of the .zip file somewhere you will keep them and run `DWMBlurGlassGUI.exe`.
    - Toggle on "Override DWMAPI effect (Windows 11)".
    - Set the alpha of "Titlebar blend color (active)" and "Titlebar blend color (inactive)" to the transparency you want, for both "Light Mode colors" and "Dark Mode colors".

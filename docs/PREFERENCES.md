@@ -1,6 +1,6 @@
 # Preferences
 
-The Express Install writes the settings in [`user.js`](../user.js) into your profile's `user.js`, inside a marked block at the end of the file. Firefox applies that block on **every start**, so:
+The installer writes the settings in [`user.js`](../user.js) into your profile's `user.js`, inside a marked block at the end of the file. Firefox applies that block on **every start**, so:
 
 - A setting listed in `user.js` that you change in `about:config` is reset at the next start.
 - If your own `user.js` sets the same preference above the block, the theme's value wins.

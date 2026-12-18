@@ -320,7 +320,7 @@
   const revampObs = { observe() {
     observer?.disconnect();
     observer = null;
-    placeButton();
+    if (PLACE.rail) placeButton();
     if (PLACE.overflow) ensureOverflowButton();
   } };
   Services.prefs.addObserver(REVAMP_PREF, revampObs);
