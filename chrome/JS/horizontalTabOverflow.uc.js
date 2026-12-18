@@ -89,15 +89,6 @@
     }
 
     // Maximized or fullscreen: portrait monitor => two-line at once, otherwise measure the one-line layout.
-    // ...the existing portrait + probe code below stays unchanged
-
-    // Restored window: two-line comes from css/20 (sizemode="normal"), nothing to decide.
-    if (size === "normal") {
-      if (ROOT.hasAttribute(ATTR.twoline)) applyTwoline(false);
-      return;
-    }
-
-    // Maximized: portrait monitor => two-line at once, otherwise measure the one-line layout.
     if (CONFIG.portraitTwoline && isPortraitScreen()) {
       if (!ROOT.hasAttribute(ATTR.twoline)) applyTwoline(true);
       dbg("layout two-line (portrait)");

@@ -14,6 +14,7 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 - Hamburger spacing in a restored (floating) window has its own values per density (`css/07` section 17); the Compact Extensions-to-hamburger gap is 1px.
 - Docs: corrected the selector and the fullscreen behaviour described for `ExtensionToggles` and `horizontalTabOverflow`, documented `uc-popup`, listed the `user.js` preferences in `PREFERENCES.md`, said that the installer can ask for administrator permission three times, and fixed the font notes (Poppins must be installed for all users).
 - Docs: installer options, the system-wide Poppins install and the loader's new tab prefs are described in `README.md`, `docs/INSTALL.md`, `docs/TROUBLESHOOTING.md` and `docs/PREFERENCES.md`.
+- Cleanup without visible change: a duplicated check in `horizontalTabOverflow.uc.js`, a duplicated rule pair in `css/20`, and placeholder repository names in the `install.ps1` header.
 
 ## [1.0.9]
 ### Fixed

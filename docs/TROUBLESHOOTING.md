@@ -16,6 +16,7 @@
 - **Missing fonts:** the installer prints which ones could not be downloaded. The theme falls back to Firefox's own font.
 - **Wrong profile used:** run the installer with `-ListProfiles` to see every profile, then pass `-ProfileName "<name>"` or `-ProfilePath`.
 - **Poppins missing on the new tab page:** the system-wide font install needs the administrator prompt. If you declined it, run the installer again and accept it, or install the four `Poppins-*.ttf` files from `chrome\fonts` for all users by hand (right-click > *Install for all users*).
+- **Default toolbar layout or background image missing:** updating `config.js` in Firefox's install folder asks for its own permission prompt, separate from the loader copy. If it was declined, the installer prints `config.js was not updated`; the scripts still run, but the toolbar layout and default background image are not set. Run the installer again and accept the prompt.
 - **Firefox was running:** the files are still copied. Restart Firefox to apply them.
 - **Undo:** the previous `chrome` folder is in `chrome.backup-<date>` in your profile. See also [Uninstall](../README.md#uninstall).
 

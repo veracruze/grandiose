@@ -35,10 +35,10 @@
   Same permission prompt rules as above. Re-run safe.
 
   Usage:
-    irm https://raw.githubusercontent.com/OWNER/REPO/main/install.ps1 | iex
+    irm https://raw.githubusercontent.com/veracruze/grandiose/main/install.ps1 | iex
 
     With options:
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/OWNER/REPO/main/install.ps1))) -Blur -Cjk ja
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/veracruze/grandiose/main/install.ps1))) -Blur -Cjk ja
 
   -ListProfiles  print the Firefox profiles found (name, default or not, folder) and stop; nothing is installed
   -ProfileName   use the profile with this name (as shown by -ListProfiles) without asking
@@ -65,8 +65,8 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-# ---- EDIT THESE LINES before publishing -------------------------------------
-$Repo        = 'veracruze/grandiose'   # your GitHub user name and repository name
+# ---- Repository settings (change them only if you fork the project) ---------
+$Repo        = 'veracruze/grandiose'   # GitHub user name and repository name
 $Branch      = 'main'
 $FontRelease = 'fonts-v1'     # tag of the GitHub Release that holds ALL the font files listed below
 

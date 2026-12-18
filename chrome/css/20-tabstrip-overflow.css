@@ -32,16 +32,6 @@
   height: auto !important;
 }
 
-:root[sizemode="normal"]:not([uc-vertical]) #nav-bar {
-  margin-top: 0 !important;
-  margin-right: 0 !important;
-  height: calc(var(--NavbarHeightSmall) * 1px) !important;
-  padding: 0 5px !important;
-}
-:root[sizemode="normal"]:not([uc-vertical]) #navigator-toolbox {
-  height: auto !important;
-}
-
 /* --------------------------------------------------------------------------
    20.4 Multi-selection  [multiselected="true"]  and keyboard focus.
    Firefox paints its own .tab-background layer for multiselected tabs. That
