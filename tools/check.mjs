@@ -1,10 +1,13 @@
 // Consistency check for code and docs. Run from the repository root: node tools/check.mjs
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { posix } from "node:path";
+import { fileURLToPath } from "node:url";
 
+// ...
+process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
-  .split("\n").filter(Boolean);
+  .split("\n").filter(Boolean).filter((f) => existsSync(f));
 const all = new Set(files);
 const read = (f) => readFileSync(f, "utf8");
 const errors = [];
