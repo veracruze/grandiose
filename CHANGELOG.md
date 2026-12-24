@@ -8,6 +8,7 @@ The history from before the first release is in [`docs/CHANGELOG-pre-release.md`
 ### Added
 - Installer: it now lists the Firefox profiles it finds and asks which one to use (Enter takes the default). New options `-ListProfiles` (print the profiles and stop) and `-ProfileName "<name>"` (pick one without asking). `-ProfilePath` still works.
 - `program/defaults/pref/config-prefs.js` switches on the new tab page's clocks and weather widgets by default (the toggles stay in the new tab page's Customize panel).
+- Added a dark/light mode to PDF Reader `SidebarToggles.uc.js`. It also remember's your page number before the switch. 
 
 ### Changed
 - README: the install command no longer needs a profile path, and there is a second command with `-Blur` for transparency.

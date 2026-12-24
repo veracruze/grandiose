@@ -191,6 +191,36 @@
       label: "Color Scheme",
       options: [[0, "Dark"], [1, "Light"], [2, "System"], [3, "Browser"]]
     },
+    pdfjsPageColors: {
+      id: "pdfjs.forcePageColors",
+      fsId: "uc-pdfjs-page-colors-fieldset",
+      label: "PDF page colors",
+      fallback: 0,
+      options: [[1, "On"], [0, "Off"]],
+      read: () => {
+        try {
+          if (!Services.prefs.getBoolPref("pdfjs.forcePageColors", false)) return 0;
+          const bg = Services.prefs.getStringPref("pdfjs.pageColorsBackground", "");
+          const fg = Services.prefs.getStringPref("pdfjs.pageColorsForeground", "");
+          if (bg === "CanvasText" && fg === "Canvas") return 1;
+          if (bg === "Canvas" && fg === "CanvasText") return 0;
+          return 0;
+        } catch (e) { return 0; }
+      },
+      apply: (v) => {
+        Services.prefs.setBoolPref("pdfjs.forcePageColors", true);
+        if (v === 1) {
+          Services.prefs.setStringPref("pdfjs.pageColorsBackground", "CanvasText");
+          Services.prefs.setStringPref("pdfjs.pageColorsForeground", "Canvas");
+          refreshOpenPdfViewers();
+      } else {
+          Services.prefs.setStringPref("pdfjs.pageColorsBackground", "Canvas");
+          Services.prefs.setStringPref("pdfjs.pageColorsForeground", "CanvasText");
+          refreshOpenPdfViewers();
+      }
+        refreshOpenPdfViewers();
+      }
+    },
     // Same control and same pref as about:addons > Themes > Light / Dark / Device (aboutaddons-themes-mode):
     //   Light = 0, Dark = 1, Device = pref has NO user value (about:addons clears it).
     themeMode: {
@@ -216,7 +246,7 @@
   // Reorder groups or move keys between them freely; keys are the names used in PREFS above.
   const GROUPS = [
     { id: "pip",          title: "Picture-in-Picture",  keys: ["pipmouse", "pipopacity"] },
-    { id: "appearance",   title: "Appearance",          keys: ["themeMode", "color", "selection", "density"] },
+    { id: "appearance",   title: "Appearance",          keys: ["themeMode", "color", "pdfjsPageColors", "selection", "density"] },
     { id: "sidebar",      title: "Sidebar behaviour",   keys: ["overlay", "hoverDelay"] },
     { id: "colours",      title: "Colours",             keys: ["themecolors", "accent", "gradcolor"] },
     { id: "gradient",     title: "Gradient & glow",     keys: ["gradtwo", "gradaccent", "gradient", "gradangle", "glow"] },
@@ -245,6 +275,10 @@
 
   try {
     Services.prefs.getDefaultBranch("").setIntPref(PREFS.color.id, 3);
+    const defBranch = Services.prefs.getDefaultBranch("");
+    defBranch.setBoolPref("pdfjs.forcePageColors", true);
+    defBranch.setStringPref("pdfjs.pageColorsBackground", "Canvas");
+    defBranch.setStringPref("pdfjs.pageColorsForeground", "CanvasText");
   } catch (e) {}
 
   const PANEL_URL = "chrome://browser/content/sidebar/sidebar-customize.html";
@@ -1046,6 +1080,135 @@
     }
   }
 
+  const pdfRestoreMap = new WeakMap();
+
+  function refreshOpenPdfViewers() {
+    try {
+      const wm = Cc["@mozilla.org/appshell/window-mediator;1"].getService(Ci.nsIWindowMediator);
+      const enumerator = wm.getEnumerator("navigator:browser");
+      while (enumerator.hasMoreElements()) {
+        const win = enumerator.getNext();
+        const tabbrowser = win.gBrowser;
+        if (!tabbrowser) continue;
+        for (const browser of tabbrowser.browsers) {
+          if (!browser) continue;
+          const doc = browser.contentDocument;
+          const href = doc?.location?.href || browser.currentURI?.spec || "";
+          const isPdf = href.startsWith("resource://pdf.js/") ||
+            href.includes(".pdf") ||
+            !!doc?.querySelector("#viewerContainer, #viewer, embed[type='application/pdf']");
+          if (!isPdf) continue;
+
+          let savedPage = 0;
+          let savedScrollTop = 0;
+          let savedScrollLeft = 0;
+          let app = null;
+
+          try {
+            app = browser.contentWindow?.PDFViewerApplication;
+            if (app?.pdfViewer) savedPage = app.pdfViewer.currentPageNumber || 0;
+          } catch (e) {}
+
+          try {
+            const container = doc?.querySelector("#viewerContainer");
+            if (container) {
+              savedScrollTop = container.scrollTop || 0;
+              savedScrollLeft = container.scrollLeft || 0;
+            }
+          } catch (e) {}
+
+          try {
+            if (app?.eventBus) {
+              app.eventBus.dispatch("pagecolorschanged", { source: app });
+            }
+            if (app?.pdfViewer) {
+              app.pdfViewer.forcePageColors = true;
+              if (typeof app.pdfViewer.refresh === "function") {
+                app.pdfViewer.refresh();
+                if (savedPage > 0) app.pdfViewer.currentPageNumber = savedPage;
+                continue;
+              }
+            }
+          } catch (e) {}
+
+          try {
+            const bg = Services.prefs.getStringPref("pdfjs.pageColorsBackground", "Canvas");
+            const fg = Services.prefs.getStringPref("pdfjs.pageColorsForeground", "CanvasText");
+            doc?.documentElement?.style?.setProperty("--page-colors-background", bg);
+            doc?.documentElement?.style?.setProperty("--page-colors-foreground", fg);
+          } catch (e) {}
+
+          try {
+            if (savedPage > 0 || savedScrollTop > 0 || savedScrollLeft > 0) {
+              pdfRestoreMap.set(browser, {
+                page: savedPage,
+                top: savedScrollTop,
+                left: savedScrollLeft,
+                expires: Date.now() + 30000,
+              });
+            }
+
+            const restoreOnEvent = () => {
+              const state = pdfRestoreMap.get(browser);
+              if (!state || Date.now() > state.expires) {
+                pdfRestoreMap.delete(browser);
+                return;
+              }
+              const viewerDoc = browser.contentDocument;
+              const viewerWin = browser.contentWindow;
+              const pApp = viewerWin?.PDFViewerApplication;
+
+              const applySavedPosition = () => {
+                try {
+                  const curApp = browser.contentWindow?.PDFViewerApplication;
+                  if (curApp?.pdfViewer && curApp.pagesCount > 0) {
+                    if (state.page > 0) {
+                      curApp.pdfViewer.currentPageNumber = Math.min(state.page, curApp.pagesCount);
+                    }
+                    const container = browser.contentDocument?.querySelector("#viewerContainer");
+                    if (container && (state.top > 0 || state.left > 0)) {
+                      container.scrollTo(state.left, state.top);
+                    }
+                    pdfRestoreMap.delete(browser);
+                    return true;
+                  }
+                } catch (e) {}
+                return false;
+              };
+
+              if (applySavedPosition()) return;
+
+              if (pApp?.eventBus && typeof pApp.eventBus.on === "function") {
+                const onReady = () => {
+                  if (applySavedPosition()) {
+                    try { pApp.eventBus.off("pagesinit", onReady); } catch (e) {}
+                    try { pApp.eventBus.off("documentloaded", onReady); } catch (e) {}
+                  }
+                };
+                pApp.eventBus.on("pagesinit", onReady);
+                pApp.eventBus.on("documentloaded", onReady);
+              }
+
+              const viewerEl = viewerDoc?.querySelector("#viewer");
+              if (viewerEl && typeof MutationObserver === "function") {
+                const mo = new MutationObserver(() => {
+                  if (applySavedPosition()) mo.disconnect();
+                });
+                mo.observe(viewerEl, { childList: true, subtree: true });
+                viewerWin?.addEventListener("unload", () => mo.disconnect(), { once: true });
+              }
+            };
+
+            browser.addEventListener("load", restoreOnEvent, { once: true });
+            browser.reload();
+          } catch (e) {}
+        }
+      }
+    } catch (e) {
+      log("refreshOpenPdfViewers failed", e);
+    }
+  }
+
   function findPanelRoot(doc) {
     for (const el of doc.querySelectorAll("*")) {
       const sr = el.shadowRoot;
@@ -1402,7 +1565,10 @@
 
   let lastAccent = effectiveAccent();
   const prefObserver = {
-    observe() {
+    observe(subject, topic, data) {
+      if (data === "pdfjs.forcePageColors" || data === "pdfjs.pageColorsBackground" || data === "pdfjs.pageColorsForeground") {
+        refreshOpenPdfViewers();
+      }
       applyAppearance();
       applySidebarAccent();
       installSidebarBrowserHook();
@@ -1423,6 +1589,7 @@
     watchedPrefs.push(c.id);
     if (c.opacityPref) watchedPrefs.push(c.opacityPref.id);
   }
+  watchedPrefs.push("pdfjs.pageColorsBackground", "pdfjs.pageColorsForeground");
   for (const id of watchedPrefs) Services.prefs.addObserver(id, prefObserver);
 
   // THEME CHANGES. Must not depend on the Customize panel being open, and must not depend on ONE signal: Firefox rewrites its inline variables
