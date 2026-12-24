@@ -2,7 +2,7 @@
 // @name           SidebarToggles.uc.js
 // @description    Adds Color Scheme, Selection colour, Density and Overlay mode switches, an Expand-on-hover delay slider, and the look tunables
 //                 (Gradient amount, Gradient angle, Gradient colour, Glow strength, Accent colour, Accent opacity) and the background group (Background image, Image dimming, Surface opacity,
-//                 Tab opacity, Popup opacity) to the Customize sidebar panel (Event-Driven).
+//                 Tab opacity, Popup opac sidebar panel (Event-Driven).
 //                 The controls are grouped under headlines (see GROUPS below) and every numeric setting is a slider with a live value readout.
 //                 The look tunables are stored in prefs (uc.gradient.amount, uc.glow.strength, uc.accent.override) and applied as CSS variables
 //                 on the window (see "Appearance tunables" below), live and in every open window.
@@ -194,32 +194,73 @@
     pdfjsPageColors: {
       id: "pdfjs.forcePageColors",
       fsId: "uc-pdfjs-page-colors-fieldset",
-      label: "PDF page colors",
-      fallback: 0,
-      options: [[1, "On"], [0, "Off"]],
+      label: "PDF Dark Reader Mode",
+      fallback: 2,
+      options: [[1, "On"], [2, "Default"]],
       read: () => {
         try {
-          if (!Services.prefs.getBoolPref("pdfjs.forcePageColors", false)) return 0;
+          if (!Services.prefs.getBoolPref("pdfjs.forcePageColors", false)) return 2;
           const bg = Services.prefs.getStringPref("pdfjs.pageColorsBackground", "");
           const fg = Services.prefs.getStringPref("pdfjs.pageColorsForeground", "");
           if (bg === "CanvasText" && fg === "Canvas") return 1;
-          if (bg === "Canvas" && fg === "CanvasText") return 0;
-          return 0;
-        } catch (e) { return 0; }
+          return 2;
+        } catch (e) { return 2; }
       },
       apply: (v) => {
-        Services.prefs.setBoolPref("pdfjs.forcePageColors", true);
         if (v === 1) {
+          Services.prefs.setBoolPref("pdfjs.forcePageColors", true);
           Services.prefs.setStringPref("pdfjs.pageColorsBackground", "CanvasText");
           Services.prefs.setStringPref("pdfjs.pageColorsForeground", "Canvas");
-          refreshOpenPdfViewers();
-      } else {
-          Services.prefs.setStringPref("pdfjs.pageColorsBackground", "Canvas");
-          Services.prefs.setStringPref("pdfjs.pageColorsForeground", "CanvasText");
-          refreshOpenPdfViewers();
-      }
+        } else {
+          for (const pref of ["pdfjs.forcePageColors", "pdfjs.pageColorsBackground", "pdfjs.pageColorsForeground"]) {
+            try { Services.prefs.clearUserPref(pref); } catch (e) {}
+          }
+          Services.prefs.setBoolPref("pdfjs.forcePageColors", false);
+        }
         refreshOpenPdfViewers();
       }
+    },
+    selection: {
+      id: "uc.selection-colour.mode",
+      fsId: "uc-selection-fieldset",
+      label: "Selection colour",
+      fallback: 0,
+      options: [[0, "Default"], [1, "Accent"], [2, "Soft accent"]],
+      apply: (mode) => applySelection(mode)
+    },
+    color: {
+      id: "layout.css.prefers-color-scheme.content-override",
+      fsId: "uc-color-fieldset",
+      label: "Color Scheme",
+      options: [[0, "Dark"], [1, "Light"], [2, "System"], [3, "Browser"]]
+    },
+    selection: {
+      id: "uc.selection-colour.mode",
+      fsId: "uc-selection-fieldset",
+      label: "Selection colour",
+      fallback: 0,
+      options: [[0, "Default"], [1, "Accent"], [2, "Soft accent"]],
+      apply: (mode) => applySelection(mode)
+    },
+    color: {
+      id: "layout.css.prefers-color-scheme.content-override",
+      fsId: "uc-color-fieldset",
+      label: "Color Scheme",
+      options: [[0, "Dark"], [1, "Light"], [2, "System"], [3, "Browser"]]
+    },
+    selection: {
+      id: "uc.selection-colour.mode",
+      fsId: "uc-selection-fieldset",
+      label: "Selection colour",
+      fallback: 0,
+      options: [[0, "Default"], [1, "Accent"], [2, "Soft accent"]],
+      apply: (mode) => applySelection(mode)
+    },
+    color: {
+      id: "layout.css.prefers-color-scheme.content-override",
+      fsId: "uc-color-fieldset",
+      label: "Color Scheme",
+      options: [[0, "Dark"], [1, "Light"], [2, "System"], [3, "Browser"]]
     },
     // Same control and same pref as about:addons > Themes > Light / Dark / Device (aboutaddons-themes-mode):
     //   Light = 0, Dark = 1, Device = pref has NO user value (about:addons clears it).
@@ -1122,7 +1163,7 @@
               app.eventBus.dispatch("pagecolorschanged", { source: app });
             }
             if (app?.pdfViewer) {
-              app.pdfViewer.forcePageColors = true;
+              app.pdfViewer.forcePageColors = Services.prefs.getBoolPref("pdfjs.forcePageColors", false);
               if (typeof app.pdfViewer.refresh === "function") {
                 app.pdfViewer.refresh();
                 if (savedPage > 0) app.pdfViewer.currentPageNumber = savedPage;
